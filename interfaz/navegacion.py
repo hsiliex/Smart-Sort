@@ -1,13 +1,12 @@
 import flet as ft
 from paleta_colores import *
 
-def crear_navegacion(cambiar_seccion, logo = None):
+def crear_navegacion(cambiar_seccion):
     return ft.NavigationRail(
         selected_index = 0,
         extended = True,
         min_extended_width = 210,
         bgcolor = COLOR_SUPERFICIE_PANEL,
-        leading = logo,
         on_change = cambiar_seccion,
         destinations = [
             ft.NavigationRailDestination(
