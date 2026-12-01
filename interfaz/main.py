@@ -2,13 +2,22 @@ import flet as ft
 from pathlib import Path
 import random
 from datetime import datetime
-
 from navegacion import crear_navegacion
 from paleta_colores import *
 from graficas import crear_grafica, crear_grafica_actividad
+from galeria import crear_galeria
 from tablas import crear_tabla, agregar_registro
 from vistas import crear_vista_control, crear_vista_eventos
-from galeria import crear_galeria
+
+
+def escala_tcs230(porcentaje):
+    # El TCS230 solo tiene 3 escalas reales; se asigna según el rango del slider
+    if porcentaje <= 10:
+        return "2%", "S0=L, S1=H"
+    elif porcentaje <= 50:
+        return "20%", "S0=H, S1=L"
+    else:
+        return "100%", "S0=H, S1=H"
 
 
 def main(page: ft.Page):
@@ -21,7 +30,7 @@ def main(page: ft.Page):
     page.theme_mode = ft.ThemeMode.DARK
     page.padding = 10
 
-    ruta_icono = Path(__file__).parent / "assets" / "icon.ico"
+    ruta_icono = Path(__file__).parent/"assets"/"icon.ico"
     if ruta_icono.exists():
         page.window.icon = str(ruta_icono)
 
@@ -32,9 +41,8 @@ def main(page: ft.Page):
     sistema_en_marcha = False
     ultimo_color = "Ninguno"
     eventos_registrados = []
-
     MAX_PUNTOS_ACTIVIDAD = 30
-    historial = [(0, 0, 0, 0)]
+    historial = [(0, 0, 0, 0)]   # (n_objeto, rojos, verdes, azules)
 
     tabla = crear_tabla()
 
@@ -128,7 +136,6 @@ def main(page: ft.Page):
 
     def alternar_marcha(e):
         nonlocal sistema_en_marcha
-
         sistema_en_marcha = not sistema_en_marcha
         actualizar_apariencia_marcha()
 
@@ -151,7 +158,6 @@ def main(page: ft.Page):
         valor_color.value = ultimo_color
         valor_color.color = COLOR_TEXTO_SECUNDARIO
         valor_procesados.value = "0"
-
         tabla.rows.clear()
 
         historial.clear()
@@ -230,6 +236,26 @@ def main(page: ft.Page):
     def cambiar_velocidad(e):
         vel = int(slider_velocidad.value)
         texto_velocidad.value = f"Velocidad simulada de banda: {vel}%"
+        page.update()
+
+    def cambiar_frecuencia(e):
+        valor = int(slider_frecuencia.value)
+        escala, pines = escala_tcs230(valor)
+
+        texto_frecuencia.value = (
+            f"Frecuencia: {valor}%  →  escala {escala} ({pines})"
+        )
+
+        page.update()
+
+    def confirmar_frecuencia(e):
+        valor = int(slider_frecuencia.value)
+        escala, _ = escala_tcs230(valor)
+
+        registrar_evento(
+            f"Frecuencia del TCS230 ajustada a {valor}% (escala {escala})"
+        )
+
         page.update()
 
     def crear_kpi(titulo_kpi, valor_ctrl, icono, color_icono):
@@ -348,6 +374,22 @@ def main(page: ft.Page):
         ]
     )
 
+    texto_frecuencia = ft.Text(
+        "Frecuencia: 20%  →  escala 20% (S0=H, S1=L)",
+        color=COLOR_TEXTO_PRINCIPAL
+    )
+
+    # De 2% a 100% en pasos de 2% (49 divisiones)
+    slider_frecuencia = ft.Slider(
+        min=2,
+        max=100,
+        divisions=49,
+        value=20,
+        label="{value}%",
+        on_change=cambiar_frecuencia,
+        on_change_end=confirmar_frecuencia
+    )
+
     contenedor_grafica = ft.Container(
         content=crear_grafica(rojos, verdes, azules)
     )
@@ -356,7 +398,6 @@ def main(page: ft.Page):
         content=crear_grafica_actividad(historial)
     )
 
-    # Galería de objetos clasificados
     contenedor_galeria = ft.Container(
         content=crear_galeria()
     )
@@ -400,9 +441,7 @@ def main(page: ft.Page):
                     )
                 ]
             ),
-
             tarjetas_kpi,
-
             ft.Row(
                 controls=[
                     boton_marcha,
@@ -411,7 +450,6 @@ def main(page: ft.Page):
                 spacing=10,
                 wrap=True
             ),
-
             contenedor_actividad,
             contenedor_grafica,
             contenedor_galeria,
@@ -426,6 +464,8 @@ def main(page: ft.Page):
         texto_velocidad,
         slider_velocidad,
         dropdown_modo,
+        texto_frecuencia,
+        slider_frecuencia,
     )
 
     vista_eventos = crear_vista_eventos(lista_eventos)
