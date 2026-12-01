@@ -4,6 +4,7 @@ import random
 from datetime import datetime
 from navegacion import crear_navegacion
 from paleta_colores import *
+from estilos import borde_neon, brillo
 from graficas import crear_grafica, crear_grafica_actividad
 from galeria import crear_galeria
 from tablas import crear_tabla, agregar_registro
@@ -30,7 +31,7 @@ def main(page: ft.Page):
     page.theme_mode = ft.ThemeMode.DARK
     page.padding = 10
 
-    ruta_icono = Path(__file__).parent/"assets"/"icon.ico"
+    ruta_icono = Path(__file__).parent / "assets" / "icon.ico"
     if ruta_icono.exists():
         page.window.icon = str(ruta_icono)
 
@@ -42,7 +43,7 @@ def main(page: ft.Page):
     ultimo_color = "Ninguno"
     eventos_registrados = []
     MAX_PUNTOS_ACTIVIDAD = 30
-    historial = [(0, 0, 0, 0)]   # (n_objeto, rojos, verdes, azules)
+    historial = [(0, 0, 0, 0)]
 
     tabla = crear_tabla()
 
@@ -261,7 +262,9 @@ def main(page: ft.Page):
     def crear_kpi(titulo_kpi, valor_ctrl, icono, color_icono):
         return ft.Container(
             expand=1,
-            bgcolor=COLOR_SUPERFICIE_PANEL,
+            bgcolor=ft.Colors.with_opacity(0.10, color_icono),
+            border=borde_neon(color_icono),
+            shadow=brillo(color_icono, 0.25),
             padding=20,
             border_radius=16,
             content=ft.Row(
@@ -321,7 +324,7 @@ def main(page: ft.Page):
         "Iniciar sistema",
         icon=ft.Icons.PLAY_ARROW,
         bgcolor=COLOR_VERDE_EN_MARCHA,
-        color=COLOR_TEXTO_PRINCIPAL,
+        color=COLOR_TEXTO_SOBRE_BOTON,
         on_click=alternar_marcha
     )
 
@@ -329,7 +332,7 @@ def main(page: ft.Page):
         "Iniciar sistema",
         icon=ft.Icons.PLAY_ARROW,
         bgcolor=COLOR_VERDE_EN_MARCHA,
-        color=COLOR_TEXTO_PRINCIPAL,
+        color=COLOR_TEXTO_SOBRE_BOTON,
         on_click=alternar_marcha
     )
 
@@ -337,7 +340,7 @@ def main(page: ft.Page):
         "Simular objeto",
         icon=ft.Icons.ADD,
         bgcolor=COLOR_AZUL_PRINCIPAL,
-        color=COLOR_TEXTO_PRINCIPAL,
+        color=COLOR_TEXTO_SOBRE_BOTON,
         on_click=simular_objeto,
         disabled=True
     )
@@ -346,7 +349,7 @@ def main(page: ft.Page):
         "Reiniciar conteo",
         icon=ft.Icons.RESTART_ALT,
         bgcolor=COLOR_NARANJA_ADVERTENCIA,
-        color=COLOR_TEXTO_PRINCIPAL,
+        color=COLOR_TEXTO_SOBRE_BOTON,
         on_click=reiniciar_contadores
     )
 
@@ -361,11 +364,14 @@ def main(page: ft.Page):
         divisions=10,
         value=50,
         label="{value}%",
+        active_color=COLOR_NEON_AZUL,
+        inactive_color=COLOR_FONDO_BARRA,
         on_change=cambiar_velocidad
     )
 
     dropdown_modo = ft.Dropdown(
         value="Aleatorio",
+        border_color=COLOR_BORDE_NEON,
         options=[
             ft.dropdown.Option("Aleatorio"),
             ft.dropdown.Option("Solo Rojo"),
@@ -386,6 +392,8 @@ def main(page: ft.Page):
         divisions=49,
         value=20,
         label="{value}%",
+        active_color=COLOR_NEON_AZUL,
+        inactive_color=COLOR_FONDO_BARRA,
         on_change=cambiar_frecuencia,
         on_change_end=confirmar_frecuencia
     )
@@ -403,9 +411,6 @@ def main(page: ft.Page):
     )
 
     contenedor_tabla = ft.Container(
-        bgcolor=COLOR_SUPERFICIE_PANEL,
-        padding=15,
-        border_radius=15,
         content=ft.Column(
             controls=[
                 ft.Text(
@@ -417,7 +422,12 @@ def main(page: ft.Page):
                 tabla
             ],
             spacing=10
-        )
+        ),
+        bgcolor=COLOR_SUPERFICIE_PANEL,
+        border=borde_neon(),
+        shadow=brillo(),
+        padding=15,
+        border_radius=15
     )
 
     dashboard = ft.Column(
@@ -491,6 +501,8 @@ def main(page: ft.Page):
     barra_lateral = ft.Container(
         width=230,
         bgcolor=COLOR_SUPERFICIE_PANEL,
+        border=borde_neon(),
+        shadow=brillo(),
         padding=10,
         border_radius=15,
         content=crear_navegacion(cambiar_seccion)
