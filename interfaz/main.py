@@ -30,7 +30,7 @@ def main(page: ft.Page):
     page.bgcolor = COLOR_FONDO_OSCURO
     page.theme_mode = ft.ThemeMode.DARK
     page.padding = 10
-    ruta_icono = Path(_file_).parent/"assets"/"icon.ico"
+    ruta_icono = Path(__file__).parent / "assets" / "smart_sort.ico"
     if ruta_icono.exists():
         page.window.icon = str(ruta_icono)
 
