@@ -1,8 +1,7 @@
-import flet as ft
+ import flet as ft
 from pathlib import Path
 import random
 from datetime import datetime
-
 from navegacion import crear_navegacion
 from paleta_colores import *
 from estilos import borde_neon, brillo
@@ -13,6 +12,7 @@ from vistas import crear_vista_control, crear_vista_eventos
 
 
 def escala_tcs230(porcentaje):
+    # El TCS230 solo tiene 3 escalas reales; se asigna según el rango del slider
     if porcentaje <= 10:
         return "2%", "S0=L, S1=H"
     elif porcentaje <= 50:
@@ -30,8 +30,7 @@ def main(page: ft.Page):
     page.bgcolor = COLOR_FONDO_OSCURO
     page.theme_mode = ft.ThemeMode.DARK
     page.padding = 10
-
-    ruta_icono = Path(__file__).parent / "assets" / "icon.ico"
+    ruta_icono = Path(_file_).parent/"assets"/"icon.ico"
     if ruta_icono.exists():
         page.window.icon = str(ruta_icono)
 
@@ -42,9 +41,8 @@ def main(page: ft.Page):
     sistema_en_marcha = False
     ultimo_color = "Ninguno"
     eventos_registrados = []
-
     MAX_PUNTOS_ACTIVIDAD = 30
-    historial = [(0, 0, 0, 0)]
+    historial = [(0, 0, 0, 0)]   # (n_objeto, rojos, verdes, azules)
 
     tabla = crear_tabla()
 
@@ -91,12 +89,10 @@ def main(page: ft.Page):
     def registrar_evento(mensaje):
         hora = datetime.now().strftime("%H:%M:%S")
         eventos_registrados.insert(0, f"[{hora}] {mensaje}")
-
         if len(eventos_registrados) > 20:
             eventos_registrados.pop()
 
         lista_eventos.controls.clear()
-
         for evento in eventos_registrados:
             lista_eventos.controls.append(
                 ft.Text(
@@ -132,7 +128,6 @@ def main(page: ft.Page):
                 btn.content.value = texto_boton
             else:
                 btn.content = texto_boton
-
             btn.icon = icono_boton
             btn.bgcolor = color_boton
 
@@ -150,7 +145,6 @@ def main(page: ft.Page):
 
     def reiniciar_contadores(e):
         nonlocal rojos, verdes, azules, total, ultimo_color
-
         rojos = 0
         verdes = 0
         azules = 0
@@ -160,11 +154,9 @@ def main(page: ft.Page):
         valor_color.value = ultimo_color
         valor_color.color = COLOR_TEXTO_SECUNDARIO
         valor_procesados.value = "0"
-
         tabla.rows.clear()
         historial.clear()
         historial.append((0, 0, 0, 0))
-
         contenedor_actividad.content = crear_grafica_actividad(historial)
         contenedor_grafica.content = crear_grafica(rojos, verdes, azules)
 
@@ -173,7 +165,6 @@ def main(page: ft.Page):
 
     def elegir_color_simulado():
         modo = dropdown_modo.value
-
         if modo == "Solo Rojo":
             return "Rojo"
         elif modo == "Solo Verde":
@@ -206,7 +197,6 @@ def main(page: ft.Page):
         total += 1
         historial.append((total, rojos, verdes, azules))
         del historial[:-MAX_PUNTOS_ACTIVIDAD]
-
         contenedor_actividad.content = crear_grafica_actividad(historial)
         ultimo_color = color_detectado
 
@@ -220,7 +210,6 @@ def main(page: ft.Page):
         )
 
         hora = datetime.now().strftime("%H:%M:%S")
-
         agregar_registro(
             tabla,
             total,
@@ -242,21 +231,17 @@ def main(page: ft.Page):
     def cambiar_frecuencia(e):
         valor = int(slider_frecuencia.value)
         escala, pines = escala_tcs230(valor)
-
         texto_frecuencia.value = (
             f"Frecuencia: {valor}%  →  escala {escala} ({pines})"
         )
-
         page.update()
 
     def confirmar_frecuencia(e):
         valor = int(slider_frecuencia.value)
         escala, _ = escala_tcs230(valor)
-
         registrar_evento(
             f"Frecuencia del TCS230 ajustada a {valor}% (escala {escala})"
         )
-
         page.update()
 
     def crear_kpi(titulo_kpi, valor_ctrl, icono, color_icono):
@@ -385,6 +370,7 @@ def main(page: ft.Page):
         color=COLOR_TEXTO_PRINCIPAL
     )
 
+    # De 2% a 100% en pasos de 2% (49 divisiones)
     slider_frecuencia = ft.Slider(
         min=2,
         max=100,
@@ -522,4 +508,4 @@ def main(page: ft.Page):
     page.update()
 
 
-ft.run(main, assets_dir="assets")
+ft.run(main, assets_dir = "assets") paletas_colores.py: # 
