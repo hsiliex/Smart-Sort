@@ -11,7 +11,10 @@ def crear_barra_color(nombre, cantidad, color, porcentaje):
         controls=[
             ft.Row(
                 controls=[
-                    ft.Text(nombre, color=COLOR_TEXTO_PRINCIPAL),
+                    ft.Text(
+                        nombre,
+                        color=COLOR_TEXTO_PRINCIPAL
+                    ),
                     ft.Text(
                         f"{cantidad} objetos ({int(porcentaje * 100)}%)",
                         color=COLOR_TEXTO_SECUNDARIO
@@ -73,17 +76,26 @@ def crear_grafica(rojos, verdes, azules):
 
 
 def crear_grafica_actividad(historial):
-    # historial: lista de tuplas (n_objeto, rojos, verdes, azules) acumulados
+
+    # Evitar errores cuando todavía no existen registros
+    if not historial:
+        historial = [(0, 0, 0, 0)]
+
+    # Obtener los últimos valores acumulados
+    # historial: (n_objeto, rojos, verdes, azules)
     ultimo = historial[-1]
+
     rojos, verdes, azules = ultimo[1], ultimo[2], ultimo[3]
     total_actual = rojos + verdes + azules
 
-    # Misma escala en las 3 gráficas para poder compararlas
+    # Misma escala en las tres gráficas
     max_y = max(5, max(rojos, verdes, azules) + 2)
+
     min_x = historial[0][0]
     max_x = max(historial[-1][0], min_x + 1)
 
     def mini_grafica(nombre, indice, cantidad, color):
+
         serie = fch.LineChartData(
             points=[
                 fch.LineChartDataPoint(fila[0], fila[indice])
@@ -96,7 +108,10 @@ def crear_grafica_actividad(historial):
             below_line_bgcolor=ft.Colors.with_opacity(0.22, color),
         )
 
-        linea = ft.BorderSide(1, COLOR_GRILLA_GRAFICA)
+        linea = ft.BorderSide(
+            1,
+            COLOR_GRILLA_GRAFICA
+        )
 
         grafica = fch.LineChart(
             data_series=[serie],
@@ -110,7 +125,10 @@ def crear_grafica_actividad(historial):
                 width=1,
                 dash_pattern=[4, 4],
             ),
-            border=ft.Border(bottom=linea, left=linea),
+            border=ft.Border(
+                bottom=linea,
+                left=linea
+            ),
             expand=True,
         )
 
@@ -119,7 +137,10 @@ def crear_grafica_actividad(historial):
             padding=16,
             border_radius=16,
             bgcolor=ft.Colors.with_opacity(0.08, color),
-            border=ft.Border.all(1, ft.Colors.with_opacity(0.45, color)),
+            border=ft.Border.all(
+                1,
+                ft.Colors.with_opacity(0.45, color)
+            ),
             content=ft.Column(
                 spacing=10,
                 controls=[
@@ -152,7 +173,10 @@ def crear_grafica_actividad(historial):
                             ),
                         ],
                     ),
-                    ft.Container(height=170, content=grafica),
+                    ft.Container(
+                        height=170,
+                        content=grafica
+                    ),
                 ],
             ),
         )
@@ -207,9 +231,15 @@ def crear_grafica_actividad(historial):
                 ft.Row(
                     spacing=16,
                     controls=[
-                        mini_grafica("Rojo", 1, rojos, COLOR_NEON_ROJO),
-                        mini_grafica("Verde", 2, verdes, COLOR_NEON_VERDE),
-                        mini_grafica("Azul", 3, azules, COLOR_NEON_AZUL),
+                        mini_grafica(
+                            "Rojo", 1, rojos, COLOR_NEON_ROJO
+                        ),
+                        mini_grafica(
+                            "Verde", 2, verdes, COLOR_NEON_VERDE
+                        ),
+                        mini_grafica(
+                            "Azul", 3, azules, COLOR_NEON_AZUL
+                        ),
                     ],
                 ),
             ],
