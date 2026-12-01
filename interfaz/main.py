@@ -8,9 +8,7 @@ from paleta_colores import *
 from graficas import crear_grafica, crear_grafica_actividad
 from tablas import crear_tabla, agregar_registro
 from vistas import crear_vista_control, crear_vista_eventos
-
-
-MAX_PUNTOS_ACTIVIDAD = 30
+from galeria import crear_galeria
 
 
 def main(page: ft.Page):
@@ -19,272 +17,411 @@ def main(page: ft.Page):
     page.window.height = 720
     page.window.min_width = 900
     page.window.min_height = 600
-
-    page.window.icon = str(Path("assets/icon.ico"))
-
-    page.bgcolor = COLOR_FONDO
+    page.bgcolor = COLOR_FONDO_OSCURO
     page.theme_mode = ft.ThemeMode.DARK
-    page.padding = 0
+    page.padding = 10
 
-    estado = {
-        "activo": False,
-        "velocidad": 50,
-        "rojo": 0,
-        "verde": 0,
-        "azul": 0,
-        "otros": 0,
-        "total": 0,
-    }
+    ruta_icono = Path(__file__).parent / "assets" / "icon.ico"
+    if ruta_icono.exists():
+        page.window.icon = str(ruta_icono)
 
+    rojos = 0
+    verdes = 0
+    azules = 0
+    total = 0
+    sistema_en_marcha = False
+    ultimo_color = "Ninguno"
+    eventos_registrados = []
+
+    MAX_PUNTOS_ACTIVIDAD = 30
     historial = [(0, 0, 0, 0)]
 
-    eventos = []
+    tabla = crear_tabla()
+
+    val_estado_sistema = ft.Text(
+        "Detenido",
+        size=22,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_ROJO_PELIGRO
+    )
+
+    estado_control = ft.Text(
+        "Detenido",
+        size=22,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_ROJO_PELIGRO
+    )
+
+    valor_color = ft.Text(
+        "Ninguno",
+        size=22,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_TEXTO_SECUNDARIO
+    )
+
+    valor_procesados = ft.Text(
+        "0",
+        size=26,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_TEXTO_PRINCIPAL
+    )
+
+    val_mqtt = ft.Text(
+        "Simulación",
+        size=20,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_AZUL_PRINCIPAL
+    )
+
+    lista_eventos = ft.Column(
+        spacing=8,
+        scroll=ft.ScrollMode.AUTO
+    )
 
     def registrar_evento(mensaje):
         hora = datetime.now().strftime("%H:%M:%S")
-        eventos.insert(0, f"[{hora}] {mensaje}")
+        eventos_registrados.insert(0, f"[{hora}] {mensaje}")
 
-        if len(eventos) > 20:
-            eventos.pop()
+        if len(eventos_registrados) > 20:
+            eventos_registrados.pop()
 
-        lista_eventos.controls = [
-            ft.Text(evento, color=COLOR_TEXTO_SECUNDARIO)
-            for evento in eventos
-        ]
+        lista_eventos.controls.clear()
+
+        for evento in eventos_registrados:
+            lista_eventos.controls.append(
+                ft.Text(
+                    evento,
+                    color=COLOR_TEXTO_PRINCIPAL,
+                    size=13
+                )
+            )
+
+    def actualizar_apariencia_marcha():
+        if sistema_en_marcha:
+            texto_estado = "En Marcha"
+            color_estado = COLOR_VERDE_EN_MARCHA
+            texto_boton = "Detener sistema"
+            icono_boton = ft.Icons.STOP
+            color_boton = COLOR_ROJO_PELIGRO
+            boton_simular.disabled = False
+        else:
+            texto_estado = "Detenido"
+            color_estado = COLOR_ROJO_PELIGRO
+            texto_boton = "Iniciar sistema"
+            icono_boton = ft.Icons.PLAY_ARROW
+            color_boton = COLOR_VERDE_EN_MARCHA
+            boton_simular.disabled = True
+
+        val_estado_sistema.value = texto_estado
+        val_estado_sistema.color = color_estado
+        estado_control.value = texto_estado
+        estado_control.color = color_estado
+
+        for btn in (boton_marcha, boton_marcha_control):
+            if isinstance(btn.content, ft.Text):
+                btn.content.value = texto_boton
+            else:
+                btn.content = texto_boton
+
+            btn.icon = icono_boton
+            btn.bgcolor = color_boton
+
+    def alternar_marcha(e):
+        nonlocal sistema_en_marcha
+
+        sistema_en_marcha = not sistema_en_marcha
+        actualizar_apariencia_marcha()
+
+        if sistema_en_marcha:
+            registrar_evento("Sistema iniciado")
+        else:
+            registrar_evento("Sistema detenido")
 
         page.update()
 
     def reiniciar_contadores(e):
-        estado["rojo"] = 0
-        estado["verde"] = 0
-        estado["azul"] = 0
-        estado["otros"] = 0
-        estado["total"] = 0
+        nonlocal rojos, verdes, azules, total, ultimo_color
+
+        rojos = 0
+        verdes = 0
+        azules = 0
+        total = 0
+        ultimo_color = "Ninguno"
+
+        valor_color.value = ultimo_color
+        valor_color.color = COLOR_TEXTO_SECUNDARIO
+        valor_procesados.value = "0"
+
+        tabla.rows.clear()
 
         historial.clear()
         historial.append((0, 0, 0, 0))
 
-        actualizar_tarjetas()
-        actualizar_grafica()
-        actualizar_grafica_actividad()
+        contenedor_actividad.content = crear_grafica_actividad(historial)
+        contenedor_grafica.content = crear_grafica(rojos, verdes, azules)
 
-        tabla.controls.clear()
-
-        registrar_evento("Contadores reiniciados")
-
+        registrar_evento("Contadores y tabla reiniciados")
         page.update()
 
-    def cambiar_velocidad(e):
-        estado["velocidad"] = int(e.control.value)
-        texto_velocidad.value = f"Velocidad: {estado['velocidad']}%"
+    def elegir_color_simulado():
+        modo = dropdown_modo.value
 
-        page.update()
+        if modo == "Solo Rojo":
+            return "Rojo"
+        elif modo == "Solo Verde":
+            return "Verde"
+        elif modo == "Solo Azul":
+            return "Azul"
+        else:
+            return random.choice(["Rojo", "Verde", "Azul"])
 
     def simular_objeto(e):
-        if not estado["activo"]:
-            registrar_evento("Sistema detenido")
+        nonlocal rojos, verdes, azules, total, ultimo_color
+
+        if not sistema_en_marcha:
+            registrar_evento("No se puede clasificar: sistema detenido")
+            page.update()
             return
 
-        color = random.choice(["rojo", "verde", "azul", "otros"])
+        color_detectado = elegir_color_simulado()
 
-        estado[color] += 1
-        estado["total"] += 1
+        if color_detectado == "Rojo":
+            rojos += 1
+            valor_color.color = COLOR_OBJETO_ROJO
+        elif color_detectado == "Verde":
+            verdes += 1
+            valor_color.color = COLOR_OBJETO_VERDE
+        else:
+            azules += 1
+            valor_color.color = COLOR_OBJETO_AZUL
 
-        historial.append((
-            estado["rojo"],
-            estado["verde"],
-            estado["azul"],
-            estado["otros"],
-        ))
+        total += 1
 
-        if len(historial) > MAX_PUNTOS_ACTIVIDAD:
-            historial.pop(0)
+        historial.append((total, rojos, verdes, azules))
+        del historial[:-MAX_PUNTOS_ACTIVIDAD]
+
+        contenedor_actividad.content = crear_grafica_actividad(historial)
+
+        ultimo_color = color_detectado
+        valor_color.value = ultimo_color
+        valor_procesados.value = str(total)
+
+        contenedor_grafica.content = crear_grafica(
+            rojos,
+            verdes,
+            azules
+        )
 
         hora = datetime.now().strftime("%H:%M:%S")
 
         agregar_registro(
             tabla,
-            estado["total"],
-            color.capitalize(),
-            color.capitalize(),
-            hora,
+            total,
+            color_detectado,
+            hora
         )
 
-        actualizar_tarjetas()
-        actualizar_grafica()
-        actualizar_grafica_actividad()
-
-        registrar_evento(f"Objeto clasificado: {color}")
+        registrar_evento(
+            f"Objeto {total} clasificado: {color_detectado}"
+        )
 
         page.update()
 
-    def cambiar_estado(e):
-        estado["activo"] = not estado["activo"]
-
-        if estado["activo"]:
-            boton_inicio.text = "Detener sistema"
-            boton_inicio.icon = ft.Icons.STOP
-            registrar_evento("Sistema iniciado")
-        else:
-            boton_inicio.text = "Iniciar sistema"
-            boton_inicio.icon = ft.Icons.PLAY_ARROW
-            registrar_evento("Sistema detenido")
-
+    def cambiar_velocidad(e):
+        vel = int(slider_velocidad.value)
+        texto_velocidad.value = f"Velocidad simulada de banda: {vel}%"
         page.update()
 
-    def crear_tarjeta(titulo, valor, color_icono, icono):
+    def crear_kpi(titulo_kpi, valor_ctrl, icono, color_icono):
         return ft.Container(
-            expand=True,
-            padding=15,
-            bgcolor=COLOR_PANEL,
-            border_radius=12,
-            content=ft.Column(
+            expand=1,
+            bgcolor=COLOR_SUPERFICIE_PANEL,
+            padding=20,
+            border_radius=16,
+            content=ft.Row(
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
-                    ft.Row(
+                    ft.Column(
+                        spacing=5,
                         controls=[
-                            ft.Icon(icono, color=color_icono, size=28),
                             ft.Text(
-                                titulo,
+                                titulo_kpi,
                                 color=COLOR_TEXTO_SECUNDARIO,
-                                size=14,
+                                size=12
                             ),
-                        ],
+                            valor_ctrl
+                        ]
                     ),
-                    ft.Text(
-                        str(valor),
-                        color=COLOR_TEXTO_PRINCIPAL,
-                        size=26,
-                        weight=ft.FontWeight.BOLD,
-                    ),
-                ],
+                    ft.Icon(
+                        icono,
+                        color=color_icono,
+                        size=32
+                    )
+                ]
+            )
+        )
+
+    tarjetas_kpi = ft.Row(
+        spacing=15,
+        controls=[
+            crear_kpi(
+                "ESTADO SISTEMA",
+                val_estado_sistema,
+                ft.Icons.POWER_SETTINGS_NEW,
+                COLOR_VERDE_EN_MARCHA
             ),
-        )
-
-    tarjeta_total = crear_tarjeta(
-        "Total de objetos",
-        0,
-        COLOR_AZUL,
-        ft.Icons.INVENTORY,
+            crear_kpi(
+                "ÚLTIMO COLOR",
+                valor_color,
+                ft.Icons.PALETTE,
+                COLOR_OBJETO_ROJO
+            ),
+            crear_kpi(
+                "TOTAL PROCESADOS",
+                valor_procesados,
+                ft.Icons.FACTORY,
+                COLOR_NARANJA_ADVERTENCIA
+            ),
+            crear_kpi(
+                "ESTADO MQTT",
+                val_mqtt,
+                ft.Icons.WIFI,
+                COLOR_AZUL_PRINCIPAL
+            )
+        ]
     )
 
-    tarjeta_rojo = crear_tarjeta(
-        "Objetos rojos",
-        0,
-        COLOR_ROJO,
-        ft.Icons.CIRCLE,
+    boton_marcha = ft.FilledButton(
+        "Iniciar sistema",
+        icon=ft.Icons.PLAY_ARROW,
+        bgcolor=COLOR_VERDE_EN_MARCHA,
+        color=COLOR_TEXTO_PRINCIPAL,
+        on_click=alternar_marcha
     )
 
-    tarjeta_verde = crear_tarjeta(
-        "Objetos verdes",
-        0,
-        COLOR_VERDE,
-        ft.Icons.CIRCLE,
+    boton_marcha_control = ft.FilledButton(
+        "Iniciar sistema",
+        icon=ft.Icons.PLAY_ARROW,
+        bgcolor=COLOR_VERDE_EN_MARCHA,
+        color=COLOR_TEXTO_PRINCIPAL,
+        on_click=alternar_marcha
     )
 
-    tarjeta_azul = crear_tarjeta(
-        "Objetos azules",
-        0,
-        COLOR_AZUL,
-        ft.Icons.CIRCLE,
+    boton_simular = ft.FilledButton(
+        "Simular objeto",
+        icon=ft.Icons.ADD,
+        bgcolor=COLOR_AZUL_PRINCIPAL,
+        color=COLOR_TEXTO_PRINCIPAL,
+        on_click=simular_objeto,
+        disabled=True
     )
 
-    def actualizar_tarjetas():
-        tarjeta_total.content.controls[1].value = str(estado["total"])
-        tarjeta_rojo.content.controls[1].value = str(estado["rojo"])
-        tarjeta_verde.content.controls[1].value = str(estado["verde"])
-        tarjeta_azul.content.controls[1].value = str(estado["azul"])
-
-        page.update()
-
-    def actualizar_grafica():
-        grafica.content = crear_grafica(
-            estado["rojo"],
-            estado["verde"],
-            estado["azul"],
-            estado["otros"],
-        )
-
-        page.update()
-
-    def actualizar_grafica_actividad():
-        grafica_actividad.content = crear_grafica_actividad(historial)
-
-        page.update()
+    boton_reiniciar = ft.FilledButton(
+        "Reiniciar conteo",
+        icon=ft.Icons.RESTART_ALT,
+        bgcolor=COLOR_NARANJA_ADVERTENCIA,
+        color=COLOR_TEXTO_PRINCIPAL,
+        on_click=reiniciar_contadores
+    )
 
     texto_velocidad = ft.Text(
-        "Velocidad: 50%",
-        color=COLOR_TEXTO_PRINCIPAL,
+        "Velocidad simulada de banda: 50%",
+        color=COLOR_TEXTO_PRINCIPAL
     )
 
     slider_velocidad = ft.Slider(
         min=0,
         max=100,
-        value=50,
         divisions=10,
-        on_change=cambiar_velocidad,
-        active_color=COLOR_AZUL,
+        value=50,
+        label="{value}%",
+        on_change=cambiar_velocidad
     )
 
     dropdown_modo = ft.Dropdown(
-        label="Modo de clasificación",
+        value="Aleatorio",
         options=[
-            ft.dropdown.Option("Automático"),
-            ft.dropdown.Option("Manual"),
-        ],
-        value="Automático",
-        width=250,
+            ft.dropdown.Option("Aleatorio"),
+            ft.dropdown.Option("Solo Rojo"),
+            ft.dropdown.Option("Solo Verde"),
+            ft.dropdown.Option("Solo Azul"),
+        ]
     )
 
-    grafica_actividad = ft.Container(
-        content=crear_grafica_actividad(historial),
-        bgcolor=COLOR_PANEL,
+    contenedor_grafica = ft.Container(
+        content=crear_grafica(rojos, verdes, azules)
+    )
+
+    contenedor_actividad = ft.Container(
+        content=crear_grafica_actividad(historial)
+    )
+
+    # Galería de objetos clasificados
+    contenedor_galeria = ft.Container(
+        content=crear_galeria()
+    )
+
+    contenedor_tabla = ft.Container(
+        bgcolor=COLOR_SUPERFICIE_PANEL,
         padding=15,
-        border_radius=12,
-        expand=True,
+        border_radius=15,
+        content=ft.Column(
+            controls=[
+                ft.Text(
+                    "Últimos registros",
+                    size=18,
+                    weight=ft.FontWeight.BOLD,
+                    color=COLOR_TEXTO_PRINCIPAL
+                ),
+                tabla
+            ],
+            spacing=10
+        )
     )
 
-    grafica = ft.Container(
-        content=crear_grafica(
-            estado["rojo"],
-            estado["verde"],
-            estado["azul"],
-            estado["otros"],
-        ),
-        bgcolor=COLOR_PANEL,
-        padding=15,
-        border_radius=12,
+    dashboard = ft.Column(
         expand=True,
-    )
-
-    tabla = crear_tabla()
-
-    lista_eventos = ft.Column(
-        controls=[],
-        spacing=8,
+        spacing=20,
         scroll=ft.ScrollMode.AUTO,
-    )
+        controls=[
+            ft.Column(
+                spacing=3,
+                controls=[
+                    ft.Text(
+                        "Dashboard",
+                        size=30,
+                        weight=ft.FontWeight.BOLD,
+                        color=COLOR_TEXTO_PRINCIPAL
+                    ),
+                    ft.Text(
+                        "Supervisión general del proceso - Smart-Sort",
+                        size=13,
+                        color=COLOR_TEXTO_SECUNDARIO
+                    )
+                ]
+            ),
 
-    boton_inicio = ft.ElevatedButton(
-        "Iniciar sistema",
-        icon=ft.Icons.PLAY_ARROW,
-        on_click=cambiar_estado,
-    )
+            tarjetas_kpi,
 
-    boton_reiniciar = ft.ElevatedButton(
-        "Reiniciar contadores",
-        icon=ft.Icons.REFRESH,
-        on_click=reiniciar_contadores,
-    )
+            ft.Row(
+                controls=[
+                    boton_marcha,
+                    boton_simular
+                ],
+                spacing=10,
+                wrap=True
+            ),
 
-    boton_simular = ft.ElevatedButton(
-        "Simular objeto",
-        icon=ft.Icons.ADD,
-        on_click=simular_objeto,
+            contenedor_actividad,
+            contenedor_grafica,
+            contenedor_galeria,
+            contenedor_tabla
+        ]
     )
 
     vista_control = crear_vista_control(
-        estado,
-        boton_inicio,
+        estado_control,
+        boton_marcha_control,
         boton_reiniciar,
         texto_velocidad,
         slider_velocidad,
@@ -293,63 +430,45 @@ def main(page: ft.Page):
 
     vista_eventos = crear_vista_eventos(lista_eventos)
 
-    contenido = ft.Column(
-        controls=[
-            ft.Text(
-                "Panel de supervisión",
-                size=25,
-                weight=ft.FontWeight.BOLD,
-                color=COLOR_TEXTO_PRINCIPAL,
-            ),
-
-            ft.Row(
-                controls=[
-                    tarjeta_total,
-                    tarjeta_rojo,
-                    tarjeta_verde,
-                    tarjeta_azul,
-                ],
-                spacing=15,
-            ),
-
-            ft.Row(
-                controls=[
-                    grafica_actividad,
-                    grafica,
-                ],
-                spacing=15,
-                expand=True,
-            ),
-
-            ft.Container(
-                content=ft.Column(
-                    controls=[
-                        ft.Text(
-                            "Registro de objetos",
-                            size=18,
-                            weight=ft.FontWeight.BOLD,
-                            color=COLOR_TEXTO_PRINCIPAL,
-                        ),
-                        tabla,
-                    ],
-                ),
-                bgcolor=COLOR_PANEL,
-                padding=15,
-                border_radius=12,
-            ),
-        ],
+    area_principal = ft.Container(
         expand=True,
-        spacing=15,
-        scroll=ft.ScrollMode.AUTO,
+        padding=30,
+        content=dashboard
     )
 
-    navegacion = crear_navegacion(
-        vista_control,
-        vista_eventos,
-        contenido,
+    def cambiar_seccion(e):
+        indice = e.control.selected_index
+
+        if indice == 0:
+            area_principal.content = dashboard
+        elif indice == 1:
+            area_principal.content = vista_control
+        elif indice == 2:
+            area_principal.content = vista_eventos
+
+        page.update()
+
+    barra_lateral = ft.Container(
+        width=230,
+        bgcolor=COLOR_SUPERFICIE_PANEL,
+        padding=10,
+        border_radius=15,
+        content=crear_navegacion(cambiar_seccion)
     )
 
-    page.add(navegacion)
+    estructura = ft.Row(
+        expand=True,
+        spacing=0,
+        controls=[
+            barra_lateral,
+            area_principal
+        ]
+    )
+
+    page.add(estructura)
+
+    registrar_evento("Interfaz iniciada en modo simulación")
+    page.update()
 
 
 ft.run(main, assets_dir="assets")
