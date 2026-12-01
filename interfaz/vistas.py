@@ -1,6 +1,7 @@
 
 import flet as ft
 from paleta_colores import *
+from estilos import borde_neon, brillo
 
 
 def crear_vista_control(
@@ -25,6 +26,8 @@ def crear_vista_control(
 
             ft.Container(
                 bgcolor=COLOR_SUPERFICIE_PANEL,
+                border=borde_neon(),
+                shadow=brillo(),
                 padding=25,
                 border_radius=15,
                 content=ft.Column(
@@ -55,6 +58,8 @@ def crear_vista_control(
 
             ft.Container(
                 bgcolor=COLOR_SUPERFICIE_PANEL,
+                border=borde_neon(),
+                shadow=brillo(),
                 padding=25,
                 border_radius=15,
                 content=ft.Column(
@@ -72,7 +77,13 @@ def crear_vista_control(
                             "Modo de simulación de color:",
                             color=COLOR_TEXTO_SECUNDARIO,
                         ),
-                        dropdown_modo,
+                        ft.Container(
+                            border=borde_neon(),
+                            shadow=brillo(),
+                            border_radius=10,
+                            padding=8,
+                            content=dropdown_modo,
+                        ),
                     ],
                 ),
             ),
@@ -95,6 +106,8 @@ def crear_vista_eventos(lista_eventos):
 
             ft.Container(
                 bgcolor=COLOR_SUPERFICIE_PANEL,
+                border=borde_neon(),
+                shadow=brillo(),
                 padding=20,
                 border_radius=15,
                 content=lista_eventos,
