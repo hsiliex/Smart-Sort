@@ -15,7 +15,7 @@ def crear_galeria():
 
     imagenes = sorted(
         f for f in CARPETA.iterdir()
-        if f.suffix.lower() in EXTENSIONES
+        if f.is_file() and f.suffix.lower() in EXTENSIONES
     )
 
     if imagenes:
@@ -26,22 +26,48 @@ def crear_galeria():
             controls=[
                 ft.Container(
                     width=280,
-                    height=200,
                     border_radius=14,
                     border=borde_neon(COLOR_NEON_AZUL),
                     shadow=brillo(COLOR_NEON_AZUL),
                     clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-                    content=ft.Image(
-                        src=f"prototipo/{f.name}",
-                        fit=ft.BoxFit.COVER,
+                    bgcolor=COLOR_FONDO_BARRA,
+                    content=ft.Column(
+                        spacing=8,
+                        controls=[
+                            ft.Container(
+                                height=180,
+                                content=ft.Image(
+                                    src=f"prototipo/{f.name}",
+                                    width=280,
+                                    height=180,
+                                    fit=ft.BoxFit.COVER,
+                                ),
+                            ),
+                            ft.Container(
+                                padding=10,
+                                content=ft.Text(
+                                    f.stem.replace("_", " ").capitalize(),
+                                    color=COLOR_TEXTO_PRINCIPAL,
+                                    weight=ft.FontWeight.BOLD,
+                                    text_align=ft.TextAlign.CENTER,
+                                ),
+                            ),
+                        ],
                     ),
                 )
                 for f in imagenes
             ],
         )
+
+        mensaje = ft.Text(
+            f"Se encontraron {len(imagenes)} imágenes del prototipo",
+            size=13,
+            color=COLOR_TEXTO_SECUNDARIO,
+        )
+
     else:
         contenido = ft.Container(
-            height=160,
+            height=180,
             border_radius=14,
             bgcolor=COLOR_FONDO_BARRA,
             border=borde_neon(),
@@ -49,12 +75,12 @@ def crear_galeria():
             content=ft.Column(
                 alignment=ft.MainAxisAlignment.CENTER,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                spacing=6,
+                spacing=8,
                 controls=[
                     ft.Icon(
                         ft.Icons.ADD_PHOTO_ALTERNATE,
-                        size=40,
-                        color=COLOR_TEXTO_SECUNDARIO,
+                        size=45,
+                        color=COLOR_NEON_AZUL,
                     ),
                     ft.Text(
                         "Aún no hay imágenes del prototipo",
@@ -62,12 +88,19 @@ def crear_galeria():
                         weight=ft.FontWeight.BOLD,
                     ),
                     ft.Text(
-                        "Copia tus fotos en interfaz/assets/prototipo/ y reinicia la app",
+                        "Agrega fotografías en la carpeta assets/prototipo/",
                         size=12,
                         color=COLOR_TEXTO_SECUNDARIO,
+                        text_align=ft.TextAlign.CENTER,
                     ),
                 ],
             ),
+        )
+
+        mensaje = ft.Text(
+            "Galería vacía",
+            size=13,
+            color=COLOR_TEXTO_SECUNDARIO,
         )
 
     return ft.Container(
@@ -79,12 +112,23 @@ def crear_galeria():
         content=ft.Column(
             spacing=14,
             controls=[
-                ft.Text(
-                    "Imágenes del prototipo",
-                    size=18,
-                    weight=ft.FontWeight.BOLD,
-                    color=COLOR_TEXTO_PRINCIPAL,
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    controls=[
+                        ft.Text(
+                            "Imágenes del prototipo",
+                            size=18,
+                            weight=ft.FontWeight.BOLD,
+                            color=COLOR_TEXTO_PRINCIPAL,
+                        ),
+                        ft.Icon(
+                            ft.Icons.PHOTO_LIBRARY,
+                            color=COLOR_NEON_AZUL,
+                            size=24,
+                        ),
+                    ],
                 ),
+                mensaje,
                 contenido,
             ],
         ),
