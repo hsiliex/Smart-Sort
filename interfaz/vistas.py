@@ -11,6 +11,8 @@ def crear_vista_control(
     texto_velocidad,
     slider_velocidad,
     dropdown_modo,
+    texto_frecuencia,
+    slider_frecuencia,
 ):
     return ft.Column(
         expand=True,
@@ -24,6 +26,7 @@ def crear_vista_control(
                 color=COLOR_TEXTO_PRINCIPAL,
             ),
 
+            # Panel de estado y controles
             ft.Container(
                 bgcolor=COLOR_SUPERFICIE_PANEL,
                 border=borde_neon(),
@@ -56,6 +59,7 @@ def crear_vista_control(
                 ),
             ),
 
+            # Panel de parámetros del motor
             ft.Container(
                 bgcolor=COLOR_SUPERFICIE_PANEL,
                 border=borde_neon(),
@@ -66,7 +70,7 @@ def crear_vista_control(
                     spacing=12,
                     controls=[
                         ft.Text(
-                            "Parámetros del motor y clasificación",
+                            "Parámetros simulados del motor y clasificación",
                             size=20,
                             weight=ft.FontWeight.BOLD,
                             color=COLOR_TEXTO_PRINCIPAL,
@@ -83,6 +87,57 @@ def crear_vista_control(
                             border_radius=10,
                             padding=8,
                             content=dropdown_modo,
+                        ),
+                        ft.Text(
+                            "Nota: Sin conexión física al ESP32; valores de prueba local.",
+                            size=12,
+                            color=COLOR_TEXTO_SECUNDARIO,
+                        ),
+                    ],
+                ),
+            ),
+
+            # Panel de frecuencia del sensor TCS230
+            ft.Container(
+                bgcolor=COLOR_SUPERFICIE_PANEL,
+                border=borde_neon(),
+                shadow=brillo(),
+                padding=25,
+                border_radius=15,
+                content=ft.Column(
+                    spacing=12,
+                    controls=[
+                        ft.Text(
+                            "Sensor de color TCS230 - Frecuencia",
+                            size=20,
+                            weight=ft.FontWeight.BOLD,
+                            color=COLOR_TEXTO_PRINCIPAL,
+                        ),
+                        ft.Text(
+                            "Ajuste la escala de frecuencia de salida según la luz del ambiente.",
+                            color=COLOR_TEXTO_SECUNDARIO,
+                        ),
+                        texto_frecuencia,
+                        slider_frecuencia,
+                        ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            controls=[
+                                ft.Text(
+                                    "2% (mucha luz)",
+                                    size=12,
+                                    color=COLOR_TEXTO_SECUNDARIO,
+                                ),
+                                ft.Text(
+                                    "20% (luz normal)",
+                                    size=12,
+                                    color=COLOR_TEXTO_SECUNDARIO,
+                                ),
+                                ft.Text(
+                                    "100% (poca luz)",
+                                    size=12,
+                                    color=COLOR_TEXTO_SECUNDARIO,
+                                ),
+                            ],
                         ),
                     ],
                 ),
@@ -103,7 +158,6 @@ def crear_vista_eventos(lista_eventos):
                 weight=ft.FontWeight.BOLD,
                 color=COLOR_TEXTO_PRINCIPAL,
             ),
-
             ft.Container(
                 bgcolor=COLOR_SUPERFICIE_PANEL,
                 border=borde_neon(),
