@@ -4,9 +4,21 @@ import random
 from datetime import datetime
 from navegacion import crear_navegacion
 from paleta_colores import *
-from graficas import crear_grafica
+from estilos import borde_neon, brillo
+from graficas import crear_grafica, crear_grafica_actividad
+from galeria import crear_galeria
 from tablas import crear_tabla, agregar_registro
 from vistas import crear_vista_control, crear_vista_eventos
+
+
+def escala_tcs230(porcentaje):
+    # El TCS230 solo tiene 3 escalas reales; se asigna según el rango del slider
+    if porcentaje <= 10:
+        return "2%", "S0=L, S1=H"
+    elif porcentaje <= 50:
+        return "20%", "S0=H, S1=L"
+    else:
+        return "100%", "S0=H, S1=H"
 
 
 def main(page: ft.Page):
@@ -18,7 +30,7 @@ def main(page: ft.Page):
     page.bgcolor = COLOR_FONDO_OSCURO
     page.theme_mode = ft.ThemeMode.DARK
     page.padding = 10
-    ruta_icono = Path(__file__).parent/"assets"/"icon.ico"
+    ruta_icono = Path(__file__).parent / "assets" / "smart_sort.ico"
     if ruta_icono.exists():
         page.window.icon = str(ruta_icono)
 
@@ -29,6 +41,8 @@ def main(page: ft.Page):
     sistema_en_marcha = False
     ultimo_color = "Ninguno"
     eventos_registrados = []
+    MAX_PUNTOS_ACTIVIDAD = 30
+    historial = [(0, 0, 0, 0)]   # (n_objeto, rojos, verdes, azules)
 
     tabla = crear_tabla()
 
@@ -141,6 +155,9 @@ def main(page: ft.Page):
         valor_color.color = COLOR_TEXTO_SECUNDARIO
         valor_procesados.value = "0"
         tabla.rows.clear()
+        historial.clear()
+        historial.append((0, 0, 0, 0))
+        contenedor_actividad.content = crear_grafica_actividad(historial)
         contenedor_grafica.content = crear_grafica(rojos, verdes, azules)
 
         registrar_evento("Contadores y tabla reiniciados")
@@ -178,6 +195,9 @@ def main(page: ft.Page):
             valor_color.color = COLOR_OBJETO_AZUL
 
         total += 1
+        historial.append((total, rojos, verdes, azules))
+        del historial[:-MAX_PUNTOS_ACTIVIDAD]
+        contenedor_actividad.content = crear_grafica_actividad(historial)
         ultimo_color = color_detectado
 
         valor_color.value = ultimo_color
@@ -208,10 +228,28 @@ def main(page: ft.Page):
         texto_velocidad.value = f"Velocidad simulada de banda: {vel}%"
         page.update()
 
+    def cambiar_frecuencia(e):
+        valor = int(slider_frecuencia.value)
+        escala, pines = escala_tcs230(valor)
+        texto_frecuencia.value = (
+            f"Frecuencia: {valor}%  →  escala {escala} ({pines})"
+        )
+        page.update()
+
+    def confirmar_frecuencia(e):
+        valor = int(slider_frecuencia.value)
+        escala, _ = escala_tcs230(valor)
+        registrar_evento(
+            f"Frecuencia del TCS230 ajustada a {valor}% (escala {escala})"
+        )
+        page.update()
+
     def crear_kpi(titulo_kpi, valor_ctrl, icono, color_icono):
         return ft.Container(
             expand=1,
-            bgcolor=COLOR_SUPERFICIE_PANEL,
+            bgcolor=ft.Colors.with_opacity(0.10, color_icono),
+            border=borde_neon(color_icono),
+            shadow=brillo(color_icono, 0.25),
             padding=20,
             border_radius=16,
             content=ft.Row(
@@ -271,7 +309,7 @@ def main(page: ft.Page):
         "Iniciar sistema",
         icon=ft.Icons.PLAY_ARROW,
         bgcolor=COLOR_VERDE_EN_MARCHA,
-        color=COLOR_TEXTO_PRINCIPAL,
+        color=COLOR_TEXTO_SOBRE_BOTON,
         on_click=alternar_marcha
     )
 
@@ -279,7 +317,7 @@ def main(page: ft.Page):
         "Iniciar sistema",
         icon=ft.Icons.PLAY_ARROW,
         bgcolor=COLOR_VERDE_EN_MARCHA,
-        color=COLOR_TEXTO_PRINCIPAL,
+        color=COLOR_TEXTO_SOBRE_BOTON,
         on_click=alternar_marcha
     )
 
@@ -287,7 +325,7 @@ def main(page: ft.Page):
         "Simular objeto",
         icon=ft.Icons.ADD,
         bgcolor=COLOR_AZUL_PRINCIPAL,
-        color=COLOR_TEXTO_PRINCIPAL,
+        color=COLOR_TEXTO_SOBRE_BOTON,
         on_click=simular_objeto,
         disabled=True
     )
@@ -296,7 +334,7 @@ def main(page: ft.Page):
         "Reiniciar conteo",
         icon=ft.Icons.RESTART_ALT,
         bgcolor=COLOR_NARANJA_ADVERTENCIA,
-        color=COLOR_TEXTO_PRINCIPAL,
+        color=COLOR_TEXTO_SOBRE_BOTON,
         on_click=reiniciar_contadores
     )
 
@@ -311,11 +349,14 @@ def main(page: ft.Page):
         divisions=10,
         value=50,
         label="{value}%",
+        active_color=COLOR_NEON_AZUL,
+        inactive_color=COLOR_FONDO_BARRA,
         on_change=cambiar_velocidad
     )
 
     dropdown_modo = ft.Dropdown(
         value="Aleatorio",
+        border_color=COLOR_BORDE_NEON,
         options=[
             ft.dropdown.Option("Aleatorio"),
             ft.dropdown.Option("Solo Rojo"),
@@ -324,12 +365,40 @@ def main(page: ft.Page):
         ]
     )
 
+    texto_frecuencia = ft.Text(
+        "Frecuencia: 20%  →  escala 20% (S0=H, S1=L)",
+        color=COLOR_TEXTO_PRINCIPAL
+    )
+
+    # De 2% a 100% en pasos de 2% (49 divisiones)
+    slider_frecuencia = ft.Slider(
+        min=2,
+        max=100,
+        divisions=49,
+        value=20,
+        label="{value}%",
+        active_color=COLOR_NEON_AZUL,
+        inactive_color=COLOR_FONDO_BARRA,
+        on_change=cambiar_frecuencia,
+        on_change_end=confirmar_frecuencia
+    )
+
     contenedor_grafica = ft.Container(
         content=crear_grafica(rojos, verdes, azules)
     )
 
+    contenedor_actividad = ft.Container(
+        content=crear_grafica_actividad(historial)
+    )
+
+    contenedor_galeria = ft.Container(
+        content=crear_galeria()
+    )
+
     contenedor_tabla = ft.Container(
         bgcolor=COLOR_SUPERFICIE_PANEL,
+        border=borde_neon(),
+        shadow=brillo(),
         padding=15,
         border_radius=15,
         content=ft.Column(
@@ -376,7 +445,9 @@ def main(page: ft.Page):
                 spacing=10,
                 wrap=True
             ),
+            contenedor_actividad,
             contenedor_grafica,
+            contenedor_galeria,
             contenedor_tabla
         ]
     )
@@ -388,6 +459,8 @@ def main(page: ft.Page):
         texto_velocidad,
         slider_velocidad,
         dropdown_modo,
+        texto_frecuencia,
+        slider_frecuencia,
     )
 
     vista_eventos = crear_vista_eventos(lista_eventos)
@@ -413,6 +486,8 @@ def main(page: ft.Page):
     barra_lateral = ft.Container(
         width=230,
         bgcolor=COLOR_SUPERFICIE_PANEL,
+        border=borde_neon(),
+        shadow=brillo(),
         padding=10,
         border_radius=15,
         content=crear_navegacion(cambiar_seccion)
@@ -433,4 +508,4 @@ def main(page: ft.Page):
     page.update()
 
 
-ft.run(main, assets_dir = "assets")
+ft.run(main, assets_dir="assets")
