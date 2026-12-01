@@ -8,7 +8,6 @@ from graficas import crear_grafica
 from tablas import crear_tabla, agregar_registro
 from vistas import crear_vista_control, crear_vista_eventos
 
-
 def main(page: ft.Page):
     page.title = "Smart-Sort - Panel de Supervisión"
     page.window.width = 1200
@@ -21,7 +20,6 @@ def main(page: ft.Page):
     ruta_icono = Path(__file__).parent/"assets"/"icon.ico"
     if ruta_icono.exists():
         page.window.icon = str(ruta_icono)
-
     rojos = 0
     verdes = 0
     azules = 0
@@ -38,40 +36,34 @@ def main(page: ft.Page):
         weight=ft.FontWeight.BOLD,
         color=COLOR_ROJO_PELIGRO
     )
-
     estado_control = ft.Text(
         "Detenido",
         size=22,
         weight=ft.FontWeight.BOLD,
         color=COLOR_ROJO_PELIGRO
     )
-
     valor_color = ft.Text(
         "Ninguno",
         size=22,
         weight=ft.FontWeight.BOLD,
         color=COLOR_TEXTO_SECUNDARIO
     )
-
     valor_procesados = ft.Text(
         "0",
         size=26,
         weight=ft.FontWeight.BOLD,
         color=COLOR_TEXTO_PRINCIPAL
     )
-
     val_mqtt = ft.Text(
         "Simulación",
         size=20,
         weight=ft.FontWeight.BOLD,
         color=COLOR_AZUL_PRINCIPAL
     )
-
     lista_eventos = ft.Column(
         spacing=8,
         scroll=ft.ScrollMode.AUTO
     )
-
     def registrar_evento(mensaje):
         hora = datetime.now().strftime("%H:%M:%S")
         eventos_registrados.insert(0, f"[{hora}] {mensaje}")
@@ -87,6 +79,7 @@ def main(page: ft.Page):
                     size=13
                 )
             )
+
 
     def actualizar_apariencia_marcha():
         if sistema_en_marcha:
