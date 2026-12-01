@@ -1,4 +1,4 @@
- import flet as ft
+import flet as ft
 from pathlib import Path
 import random
 from datetime import datetime
@@ -508,4 +508,4 @@ def main(page: ft.Page):
     page.update()
 
 
-ft.run(main, assets_dir = "assets") paletas_colores.py: # 
+ft.run(main, assets_dir="assets")
