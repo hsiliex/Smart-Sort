@@ -1,42 +1,66 @@
-# Smart-Sort
+# SMART-SORT
+### Sistema automatizado de clasificación y monitoreo de objetos por color
 
-Sistema automatizado de clasificación y monitoreo de objetos mediante ESP32 y MicroPython.
+**Universidad Tecnológica de Pereira**  
+**Programa:** Ingeniería Electrónica  
+**Asignatura:** Programación II  
+**Integrantes:** Sofía Tatiana Rubio Cuéllar y Ana Sofía Escobar Ibarra  
+**Docente:** Juan Pablo Tabares Cardona  
 
-**Universidad Tecnológica de Pereira** · Ingeniería Electrónica · Programación II
-**Integrantes:** Sofía Tatiana Rubio Cuéllar, Ana Sofía Escobar Ibarra
-**Docente:** Juan Pablo Tabares Cardona
+---
 
-## Descripción del Proyecto
+<p align="center">
+  <img src="interfaz/assets/readme/smart-sort-prototipo.png" width="750" alt="Prototipo Smart-Sort">
+</p>
 
-Smart-Sort es una miniestación automatizada diseñada como prototipo académico para la asignatura de Programación II. El sistema se encarga de desplazar objetos a través de una banda transportadora, detectar su presencia mediante un sensor infrarrojo, identificar su color (rojo, verde o azul) utilizando un sensor TCS230 y direccionarlos al compartimiento correspondiente.
+---
 
-Este repositorio corresponde al **Parcial 2**: firmware local en MicroPython sobre ESP32. La interfaz gráfica en Python y la comunicación MQTT se desarrollarán en etapas posteriores.
+## 1. Descripción del proyecto
 
-**Entorno de desarrollo:** PyCharm con el plugin MicroPython, sobre una ESP32 física.
+**Smart-Sort** es un prototipo de clasificación automatizada de objetos por color, desarrollado mediante un microcontrolador ESP32 y el lenguaje de programación MicroPython. Su propósito es identificar objetos de diferentes colores y dirigirlos hacia compartimientos específicos mediante una banda transportadora.
 
-> **Nota:** la propuesta inicial contemplaba el sensor TCS34725. Durante el desarrollo se cambió al TCS230, que entrega el color como una frecuencia en lugar de usar I2C.
+El sistema utiliza un sensor infrarrojo para detectar la presencia de objetos y un sensor de color TCS230 para identificar las categorías rojo, verde y azul. A partir de la información obtenida, el microcontrolador procesa los datos y controla los actuadores encargados del desplazamiento y la clasificación.
 
-## Componentes Utilizados
+Adicionalmente, cuenta con una interfaz gráfica desarrollada en Python utilizando el framework Flet, diseñada para visualizar el estado del sistema, consultar estadísticas y supervisar los registros de clasificación.
 
-* Microcontrolador ESP32: Núcleo de procesamiento y control general del sistema.
-* Sensor de Color TCS230: Módulo encargado de medir las frecuencias de luz reflejada para determinar el color del objeto.
-* Sensor Infrarrojo (IR): Detector de presencia ubicado en la zona de clasificación.
-* Motor DC y Driver L298N: Sistema de tracción y control de velocidad para la banda transportadora.
-* Servomotor: Mecanismo posicionador para dirigir los objetos clasificados a sus respectivos compartimientos.
-* LEDs verde y rojo: Indican funcionamiento, parada o alerta.
-* Pulsador: Inicia y detiene el sistema de forma local.
+## 2. Objetivos del sistema
 
-## Funcionalidades Implementadas (Firmware Local)
+- Automatizar el proceso de clasificación de objetos según su color.
+- Implementar la adquisición y el procesamiento de datos mediante sensores.
+- Controlar una banda transportadora y un mecanismo de direccionamiento.
+- Desarrollar una interfaz gráfica para visualizar y supervisar el funcionamiento del sistema.
+- Organizar el software mediante una estructura modular que facilite su mantenimiento y ampliación.
 
-* Estructura Modular: Organización limpia del código separada en archivos de configuración de pines (`firmware/config.py`), gestión de sensores (`firmware/sensores.py`), control de actuadores (`firmware/actuadores.py`) y lógica principal (`firmware/main.py`).
-* Control de Banda: Encendido, regulación de velocidad mediante PWM y parada segura del motor DC a través del driver L298N.
-* Adquisición de Datos: Lectura digital de presencia por infrarrojo y medición de frecuencias RGB con el sensor TCS230.
-* Clasificación Local: Algoritmo secuencial para identificar categorías de color y actualizar contadores en tiempo real.
-* Inicio y parada local: El pulsador alterna entre sistema en marcha y detenido.
-* Control del servo por ángulos: Una posición por color y una posición de reposo.
-* Indicadores y alertas: LED verde en funcionamiento; LED rojo en parada o color no reconocido.
+## 3. Funcionamiento general
 
-## Conexiones (pines)
+El proceso de clasificación se desarrolla mediante las siguientes etapas:
+
+1. El sistema permanece inicialmente detenido hasta recibir una orden de inicio.
+2. La banda transportadora comienza a desplazarse.
+3. El sensor infrarrojo detecta la presencia de un objeto.
+4. El motor se detiene para permitir la lectura del sensor de color TCS230.
+5. El ESP32 procesa las frecuencias obtenidas y determina la categoría del objeto.
+6. El servomotor adopta la posición correspondiente para direccionar el objeto.
+7. Se actualizan los contadores y el sistema continúa con el proceso de clasificación.
+
+<p align="center">
+  <img src="interfaz/assets/readme/diagrama-funcionamiento.png" width="750" alt="Diagrama de funcionamiento">
+</p>
+
+## 4. Componentes electrónicos
+
+| Componente | Función |
+|---|---|
+| ESP32 | Procesamiento de información y control general del sistema. |
+| Sensor de color TCS230 | Identificación de los colores mediante la medición de frecuencias. |
+| Sensor infrarrojo (IR) | Detección de presencia de objetos. |
+| Motor DC | Movimiento de la banda transportadora. |
+| Driver L298N | Control del motor y regulación de velocidad mediante PWM. |
+| Servomotor | Direccionamiento de los objetos clasificados. |
+| LED verde y LED rojo | Indicadores visuales del estado del sistema. |
+| Pulsador | Inicio y detención local del sistema. |
+
+### 4.1. Conexiones electrónicas
 
 | Elemento | Pin ESP32 |
 |---|---|
@@ -46,56 +70,167 @@ Este repositorio corresponde al **Parcial 2**: firmware local en MicroPython sob
 | TCS230 S2 / S3 | GPIO 5 / 18 |
 | TCS230 OUT | GPIO 19 |
 | L298N IN1 / IN2 / ENA | GPIO 25 / 26 / 14 |
-| Servo | GPIO 13 |
+| Servomotor | GPIO 13 |
 | LED verde / LED rojo | GPIO 22 / 23 |
 
-El motor se alimenta con una fuente externa a través del L298N, nunca directamente desde el ESP32.
+**Consideración eléctrica:** el motor DC debe alimentarse mediante una fuente externa conectada al driver L298N. No debe alimentarse directamente desde los pines del ESP32. Es importante compartir GND entre los módulos que lo requieran.
 
-## Estructura del Repositorio
+<p align="center">
+  <img src="interfaz/assets/readme/conexiones-electronicas.png" width="750" alt="Conexiones electrónicas">
+</p>
 
-El repositorio se encuentra organizado de manera modular para diferenciar el firmware local de la interfaz gráfica de supervisión:
+## 5. Firmware del ESP32
 
-```
-Smart-Sort/
-├── firmware/                  # Código fuente en MicroPython (ESP32)
-│   ├── main.py                # Lógica principal y flujo del sistema
-│   ├── config.py              # Pines y ángulos del servo
-│   ├── sensores.py            # Clase GestorSensores (IR, botón, TCS230)
-│   └── actuadores.py          # Clases Motor, Servo y Led
-│
-├── interfaz/                  # Aplicación de supervisión y control 
-│   ├── paleta_colores.py      # Asignación de colores de la interfaz
-│   ├── navegacion.py          # Barra superior y menú lateral de navegación           
-│   ├── graficas.py            # Construcción de grafica de conteo por color          
-│   ├── tablas.py              # Tabla de registros frecuentes y control de filas               
-│   ├── vistas.py              # Vistas secundarias (Control y Motor, Eventos y Alertas)
-│   ├── main.py                # Punto de entrada, dashboard principal y estado de la app
-├── .gitignore
-└── README.md                  # Documentación general del proyecto
+El firmware está desarrollado en **MicroPython** y se encarga de controlar los componentes electrónicos y ejecutar la lógica de clasificación.
 
-## Interfaz Gráfica (GUI)
+Su estructura modular permite separar las configuraciones, la lectura de sensores, el control de actuadores y el funcionamiento general.
 
-La interfaz de usuario de **Smart-Sort** está desarrollada en **Python** utilizando el framework **Flet**, bajo una arquitectura modular que separa la lógica principal de los componentes visuales. En esta entrega, la aplicación opera con **datos simulados localmente** para validar el flujo de monitoreo y control antes de la integración física mediante MQTT.
+### 5.1. Funcionalidades principales
 
-### Vistas principales
-* **Dashboard Principal:** Muestra el estado actual del sistema (*En marcha* / *Detenido*), contadores acumulados por categoría de color (Rojo, Verde, Azul y Total), un botón alternable de marcha, simulación manual de detección de objetos, una gráfica comparativa en tiempo real y una tabla con los últimos registros procesados.
-* **Control y Motor:** Permite ajustar parámetros operativos simulados como la velocidad de la banda transportadora, el modo de clasificación por color y el reinicio de contadores e historial.
-* **Eventos y Alertas:** Registra cronológicamente las acciones ejecutadas en el sistema, cambios de estado y advertencias operativas.
+- **Control de banda transportadora:** encendido, regulación de velocidad mediante PWM y detención del motor.
+- **Lectura de sensores:** detección de objetos mediante el sensor infrarrojo y adquisición de frecuencias RGB con el TCS230.
+- **Clasificación por color:** procesamiento de las lecturas para identificar objetos rojos, verdes y azules.
+- **Control del servomotor:** posicionamiento según la categoría identificada y retorno a una posición de reposo.
+- **Control local:** inicio y detención del sistema mediante un pulsador.
+- **Indicadores visuales:** utilización de LEDs para representar los estados de funcionamiento y las alertas.
 
-### Estructura de módulos de la interfaz
+### 5.2. Organización del firmware
+
 ```text
-├── assets/                # Recursos gráficos e ícono de la aplicación
-├── paleta_colores.py      # Constantes y paleta de colores de la interfaz
-├── navegacion.py          # Barra superior y menú lateral de navegación
-├── graficas.py            # Construcción de gráficas de conteo por color
-├── tablas.py              # Tabla de registros recientes y control de filas
-├── vistas.py              # Vistas secundarias (Control y Motor, Eventos y Alertas)
-└── main.py                # Punto de entrada, dashboard principal y estado de la app
+firmware/
+├── main.py          # Lógica principal del sistema
+├── config.py        # Configuración de pines y posiciones del servo
+├── sensores.py      # Gestión de sensores IR, botón y TCS230
+└── actuadores.py    # Control del motor, servomotor y LEDs
+```
 
-## Lógica de Funcionamiento
+## 6. Interfaz gráfica
 
-1. El sistema inicia detenido (LED rojo encendido).
-2. Al pulsar el botón, la banda arranca y se enciende el LED verde.
-3. Cuando el IR detecta un objeto, la banda se detiene.
-4. Se lee el color con los tres filtros del TCS230.
-5. El servo se mueve a la posición del color detectado. Si no se reconoce, se enciende
+La aplicación de supervisión de **Smart-Sort** está desarrollada en Python utilizando el framework **Flet**. Cuenta con una interfaz de estilo industrial, organizada mediante módulos independientes para facilitar la administración de sus componentes visuales y funcionalidades.
+
+Actualmente, la interfaz trabaja con datos simulados localmente. Esto permite probar las funciones de visualización, control y registro sin depender de una conexión física con el ESP32.
+
+### 6.1. Dashboard principal
+
+Permite consultar la información general del sistema mediante:
+
+- Indicador de estado: en marcha o detenido.
+- Contadores de objetos rojos, verdes, azules y total.
+- Botón para iniciar o detener la simulación.
+- Simulación manual de detección y clasificación de objetos.
+- Gráficas estadísticas de clasificación.
+- Tabla con los últimos registros procesados.
+- Visualización de la actividad del sistema.
+
+<p align="center">
+  <img src="interfaz/assets/readme/dashboard.png" width="850" alt="Dashboard principal de Smart-Sort">
+</p>
+
+### 6.2. Control y motor
+
+Contiene las opciones para supervisar y modificar los parámetros de la simulación, como la velocidad de la banda, los modos de clasificación y el reinicio de los contadores e historial.
+
+<p align="center">
+  <img src="interfaz/assets/readme/control-motor.png" width="850" alt="Vista de control y motor">
+</p>
+
+### 6.3. Eventos y alertas
+
+Presenta un registro cronológico de las acciones realizadas, los cambios de estado y las notificaciones generadas durante la simulación.
+
+<p align="center">
+  <img src="interfaz/assets/readme/eventos-alertas.png" width="850" alt="Vista de eventos y alertas">
+</p>
+
+### 6.4. Organización de la interfaz
+
+```text
+interfaz/
+├── assets/                 # Recursos gráficos e ícono de la aplicación
+├── main.py                 # Punto de entrada y lógica principal
+├── paleta_colores.py       # Colores de la interfaz
+├── estilos.py              # Estilos, bordes y efectos visuales
+├── navegacion.py           # Navegación entre las vistas
+├── graficas.py             # Gráficas estadísticas
+├── galeria.py              # Galería de objetos clasificados
+├── tablas.py               # Tablas y registros
+└── vistas.py               # Vistas de control y eventos
+```
+
+## 7. Tecnologías utilizadas
+
+| Tecnología | Aplicación |
+|---|---|
+| Python | Desarrollo de la aplicación gráfica. |
+| Flet | Construcción de la interfaz de usuario. |
+| MicroPython | Programación del ESP32. |
+| ESP32 | Control del sistema electrónico. |
+| Sensor TCS230 | Detección de color. |
+| Driver L298N | Control del motor DC. |
+| PyCharm | Entorno de desarrollo. |
+| Git y GitHub | Control de versiones y alojamiento del código. |
+
+## 8. Instalación y ejecución
+
+### 8.1. Clonar el repositorio
+
+```bash
+git clone https://github.com/hsiliex/Smart-Sort.git
+```
+
+### 8.2. Ejecutar la interfaz gráfica
+
+Ingresar a la carpeta de la interfaz:
+
+```bash
+cd Smart-Sort/interfaz
+```
+
+Instalar las dependencias:
+
+```bash
+pip install flet flet-charts
+```
+
+Ejecutar la aplicación:
+
+```bash
+python main.py
+```
+
+### 8.3. Ejecutar el firmware
+
+Para trabajar con el sistema físico:
+
+1. Conectar la ESP32 al computador.
+2. Abrir el proyecto en PyCharm con el soporte para MicroPython.
+3. Configurar la conexión con la placa.
+4. Transferir los archivos de la carpeta `firmware` a la ESP32.
+5. Ejecutar el archivo `main.py` desde el dispositivo.
+
+## 9. Estado de desarrollo
+
+El proyecto cuenta con dos componentes principales:
+
+- **Firmware:** desarrollado en MicroPython para controlar los sensores y actuadores conectados al ESP32.
+- **Interfaz gráfica:** desarrollada en Python y Flet, con funciones de supervisión, estadísticas, controles y registros mediante simulación local.
+
+La comunicación entre el firmware y la interfaz gráfica mediante MQTT se contempla como una integración posterior. Por tanto, actualmente la interfaz no recibe datos en tiempo real directamente desde la ESP32.
+
+## 10. Autores
+
+**Sofía Tatiana Rubio Cuéllar**  
+**Ana Sofía Escobar Ibarra**
+
+Ingeniería Electrónica  
+Universidad Tecnológica de Pereira
+
+**Asignatura:** Programación II  
+**Docente:** Juan Pablo Tabares Cardona
+
+---
+
+<p align="center">
+  <strong>SMART-SORT</strong><br>
+  Sistema automatizado de clasificación y monitoreo de objetos por color.
+</p>
