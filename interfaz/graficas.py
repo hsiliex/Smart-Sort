@@ -2,6 +2,7 @@
 import flet as ft
 
 from paleta_colores import *
+from estilos import borde_neon, brillo
 
 
 def crear_barra_color(nombre, cantidad, color, porcentaje):
@@ -9,10 +10,7 @@ def crear_barra_color(nombre, cantidad, color, porcentaje):
         controls=[
             ft.Row(
                 controls=[
-                    ft.Text(
-                        nombre,
-                        color=COLOR_TEXTO_PRINCIPAL
-                    ),
+                    ft.Text(nombre, color=COLOR_TEXTO_PRINCIPAL),
                     ft.Text(
                         f"{cantidad} objetos ({int(porcentaje * 100)}%)",
                         color=COLOR_TEXTO_SECUNDARIO
@@ -23,7 +21,7 @@ def crear_barra_color(nombre, cantidad, color, porcentaje):
             ft.ProgressBar(
                 value=porcentaje,
                 color=color,
-                bgcolor="#424242",
+                bgcolor=COLOR_FONDO_BARRA,
                 height=10,
                 border_radius=5
             )
@@ -46,6 +44,8 @@ def crear_grafica(rojos, verdes, azules):
 
     return ft.Container(
         bgcolor=COLOR_SUPERFICIE_PANEL,
+        border=borde_neon(),
+        shadow=brillo(),
         padding=20,
         border_radius=16,
         content=ft.Column(
