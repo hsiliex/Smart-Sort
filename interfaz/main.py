@@ -2,6 +2,7 @@ import flet as ft
 from pathlib import Path
 import random
 from datetime import datetime
+
 from navegacion import crear_navegacion
 from paleta_colores import *
 from estilos import borde_neon, brillo
@@ -12,7 +13,6 @@ from vistas import crear_vista_control, crear_vista_eventos
 
 
 def escala_tcs230(porcentaje):
-    # El TCS230 solo tiene 3 escalas reales; se asigna según el rango del slider
     if porcentaje <= 10:
         return "2%", "S0=L, S1=H"
     elif porcentaje <= 50:
@@ -42,6 +42,7 @@ def main(page: ft.Page):
     sistema_en_marcha = False
     ultimo_color = "Ninguno"
     eventos_registrados = []
+
     MAX_PUNTOS_ACTIVIDAD = 30
     historial = [(0, 0, 0, 0)]
 
@@ -159,8 +160,8 @@ def main(page: ft.Page):
         valor_color.value = ultimo_color
         valor_color.color = COLOR_TEXTO_SECUNDARIO
         valor_procesados.value = "0"
-        tabla.rows.clear()
 
+        tabla.rows.clear()
         historial.clear()
         historial.append((0, 0, 0, 0))
 
@@ -203,13 +204,12 @@ def main(page: ft.Page):
             valor_color.color = COLOR_OBJETO_AZUL
 
         total += 1
-
         historial.append((total, rojos, verdes, azules))
         del historial[:-MAX_PUNTOS_ACTIVIDAD]
 
         contenedor_actividad.content = crear_grafica_actividad(historial)
-
         ultimo_color = color_detectado
+
         valor_color.value = ultimo_color
         valor_procesados.value = str(total)
 
@@ -385,7 +385,6 @@ def main(page: ft.Page):
         color=COLOR_TEXTO_PRINCIPAL
     )
 
-    # De 2% a 100% en pasos de 2% (49 divisiones)
     slider_frecuencia = ft.Slider(
         min=2,
         max=100,
@@ -411,6 +410,11 @@ def main(page: ft.Page):
     )
 
     contenedor_tabla = ft.Container(
+        bgcolor=COLOR_SUPERFICIE_PANEL,
+        border=borde_neon(),
+        shadow=brillo(),
+        padding=15,
+        border_radius=15,
         content=ft.Column(
             controls=[
                 ft.Text(
@@ -422,12 +426,7 @@ def main(page: ft.Page):
                 tabla
             ],
             spacing=10
-        ),
-        bgcolor=COLOR_SUPERFICIE_PANEL,
-        border=borde_neon(),
-        shadow=brillo(),
-        padding=15,
-        border_radius=15
+        )
     )
 
     dashboard = ft.Column(
