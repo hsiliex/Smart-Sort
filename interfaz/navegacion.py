@@ -20,6 +20,11 @@ def crear_encabezado():
                         end=ft.Alignment.BOTTOM_RIGHT,
                         colors=[COLOR_AZUL_PRINCIPAL, COLOR_ACENTO_MORADO],
                     ),
+                    shadow=ft.BoxShadow(
+                        blur_radius=14,
+                        color=ft.Colors.with_opacity(0.35, COLOR_AZUL_PRINCIPAL),
+                        offset=ft.Offset(0, 4),
+                    ),
                     content=ft.Icon(
                         ft.Icons.PRECISION_MANUFACTURING,
                         size=34,
@@ -43,26 +48,29 @@ def crear_encabezado():
     )
 
 
-def crear_navegacion(cambiar_seccion, logo=None):
+def crear_navegacion(cambiar_seccion):
     return ft.NavigationRail(
         selected_index=0,
         extended=True,
         min_extended_width=210,
         bgcolor=COLOR_SUPERFICIE_PANEL,
+        indicator_color=ft.Colors.with_opacity(0.18, COLOR_AZUL_PRINCIPAL),
         leading=crear_encabezado(),
         on_change=cambiar_seccion,
         destinations=[
             ft.NavigationRailDestination(
-                icon=ft.Icons.DASHBOARD_OUTLINED,
-                selected_icon=ft.Icons.DASHBOARD,
+                icon=ft.Icon(ft.Icons.DASHBOARD_OUTLINED, color=COLOR_TEXTO_SECUNDARIO),
+                selected_icon=ft.Icon(ft.Icons.DASHBOARD, color=COLOR_AZUL_PRINCIPAL),
                 label="Dashboard",
             ),
             ft.NavigationRailDestination(
-                icon=ft.Icons.TUNE,
+                icon=ft.Icon(ft.Icons.TUNE, color=COLOR_TEXTO_SECUNDARIO),
+                selected_icon=ft.Icon(ft.Icons.SETTINGS, color=COLOR_AZUL_PRINCIPAL),
                 label="Control y Motor",
             ),
             ft.NavigationRailDestination(
-                icon=ft.Icons.LIST_ALT,
+                icon=ft.Icon(ft.Icons.NOTIFICATIONS_OUTLINED, color=COLOR_TEXTO_SECUNDARIO),
+                selected_icon=ft.Icon(ft.Icons.NOTIFICATIONS_ACTIVE, color=COLOR_AZUL_PRINCIPAL),
                 label="Eventos y Alertas",
             ),
         ],
