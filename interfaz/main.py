@@ -1,18 +1,24 @@
-import flet as ft
-from pathlib import Path
-import random
+import asyncio
+import queue
 from datetime import datetime
+from pathlib import Path
+import flet as ft
+
+from cliente_mqtt import (
+    ClienteSmartSort,
+    TOPIC_STATUS,
+    TOPIC_TELEMETRIA,
+)
+from estilos import borde_neon, brillo
+from galeria import crear_galeria
+from graficas import crear_grafica, crear_grafica_actividad
 from navegacion import crear_navegacion
 from paleta_colores import *
-from estilos import borde_neon, brillo
-from graficas import crear_grafica, crear_grafica_actividad
-from galeria import crear_galeria
-from tablas import crear_tabla, agregar_registro
+from tablas import agregar_registro, crear_tabla
 from vistas import crear_vista_control, crear_vista_eventos
 
 
 def escala_tcs230(porcentaje):
-    # El TCS230 solo tiene 3 escalas reales; se asigna según el rango del slider
     if porcentaje <= 10:
         return "2%", "S0=L, S1=H"
     elif porcentaje <= 50:
@@ -42,7 +48,8 @@ def main(page: ft.Page):
     ultimo_color = "Ninguno"
     eventos_registrados = []
     MAX_PUNTOS_ACTIVIDAD = 30
-    historial = [(0, 0, 0, 0)]   # (n_objeto, rojos, verdes, azules)
+    historial = [(0, 0, 0, 0)]
+    cola_mqtt = queue.Queue()
 
     tabla = crear_tabla()
 
@@ -50,40 +57,40 @@ def main(page: ft.Page):
         "Detenido",
         size=22,
         weight=ft.FontWeight.BOLD,
-        color=COLOR_ROJO_PELIGRO
+        color=COLOR_ROJO_PELIGRO,
     )
 
     estado_control = ft.Text(
         "Detenido",
         size=22,
         weight=ft.FontWeight.BOLD,
-        color=COLOR_ROJO_PELIGRO
+        color=COLOR_ROJO_PELIGRO,
     )
 
     valor_color = ft.Text(
         "Ninguno",
         size=22,
         weight=ft.FontWeight.BOLD,
-        color=COLOR_TEXTO_SECUNDARIO
+        color=COLOR_TEXTO_SECUNDARIO,
     )
 
     valor_procesados = ft.Text(
         "0",
         size=26,
         weight=ft.FontWeight.BOLD,
-        color=COLOR_TEXTO_PRINCIPAL
+        color=COLOR_TEXTO_PRINCIPAL,
     )
 
     val_mqtt = ft.Text(
-        "Simulación",
+        "Conectando...",
         size=20,
         weight=ft.FontWeight.BOLD,
-        color=COLOR_AZUL_PRINCIPAL
+        color=COLOR_NARANJA_ADVERTENCIA,
     )
 
     lista_eventos = ft.Column(
         spacing=8,
-        scroll=ft.ScrollMode.AUTO
+        scroll=ft.ScrollMode.AUTO,
     )
 
     def registrar_evento(mensaje):
@@ -98,7 +105,7 @@ def main(page: ft.Page):
                 ft.Text(
                     evento,
                     color=COLOR_TEXTO_PRINCIPAL,
-                    size=13
+                    size=13,
                 )
             )
 
@@ -131,17 +138,47 @@ def main(page: ft.Page):
             btn.icon = icono_boton
             btn.bgcolor = color_boton
 
+    def registrar_clasificacion(color_detectado, raw_info=None):
+        nonlocal rojos, verdes, azules, total, ultimo_color
+
+        if color_detectado == "Rojo":
+            rojos += 1
+            valor_color.color = COLOR_OBJETO_ROJO
+        elif color_detectado == "Verde":
+            verdes += 1
+            valor_color.color = COLOR_OBJETO_VERDE
+        elif color_detectado == "Azul":
+            azules += 1
+            valor_color.color = COLOR_OBJETO_AZUL
+        else:
+            registrar_evento(f"Color no reconocido (raw={raw_info})")
+            return
+
+        total += 1
+        historial.append((total, rojos, verdes, azules))
+        del historial[:-MAX_PUNTOS_ACTIVIDAD]
+        contenedor_actividad.content = crear_grafica_actividad(historial)
+
+        ultimo_color = color_detectado
+        valor_color.value = ultimo_color
+        valor_procesados.value = str(total)
+        contenedor_grafica.content = crear_grafica(rojos, verdes, azules)
+
+        hora = datetime.now().strftime("%H:%M:%S")
+        agregar_registro(tabla, total, color_detectado, hora)
+        registrar_evento(f"Objeto {total} clasificado: {color_detectado}")
+
     def alternar_marcha(e):
         nonlocal sistema_en_marcha
-        sistema_en_marcha = not sistema_en_marcha
-        actualizar_apariencia_marcha()
-
-        if sistema_en_marcha:
-            registrar_evento("Sistema iniciado")
-        else:
-            registrar_evento("Sistema detenido")
-
-        page.update()
+        nuevo_estado = not sistema_en_marcha
+        cliente_mqtt.publicar_comando({"tipo": "marcha", "en_marcha": nuevo_estado})
+        if not cliente_mqtt.conectado:
+            sistema_en_marcha = nuevo_estado
+            actualizar_apariencia_marcha()
+            registrar_evento(
+                "Sistema iniciado (sin bróker)" if sistema_en_marcha else "Sistema detenido (sin bróker)"
+            )
+            page.update()
 
     def reiniciar_contadores(e):
         nonlocal rojos, verdes, azules, total, ultimo_color
@@ -160,72 +197,34 @@ def main(page: ft.Page):
         contenedor_actividad.content = crear_grafica_actividad(historial)
         contenedor_grafica.content = crear_grafica(rojos, verdes, azules)
 
-        registrar_evento("Contadores y tabla reiniciados")
+        cliente_mqtt.publicar_comando({"tipo": "reiniciar"})
+        registrar_evento("Contadores y tabla reiniciados; comando enviado al ESP32")
         page.update()
 
-    def elegir_color_simulado():
-        modo = dropdown_modo.value
-        if modo == "Solo Rojo":
-            return "Rojo"
-        elif modo == "Solo Verde":
-            return "Verde"
-        elif modo == "Solo Azul":
-            return "Azul"
-        else:
-            return random.choice(["Rojo", "Verde", "Azul"])
-
     def simular_objeto(e):
-        nonlocal rojos, verdes, azules, total, ultimo_color
-
         if not sistema_en_marcha:
             registrar_evento("No se puede clasificar: sistema detenido")
             page.update()
             return
 
-        color_detectado = elegir_color_simulado()
-
-        if color_detectado == "Rojo":
-            rojos += 1
-            valor_color.color = COLOR_OBJETO_ROJO
-        elif color_detectado == "Verde":
-            verdes += 1
-            valor_color.color = COLOR_OBJETO_VERDE
-        else:
-            azules += 1
-            valor_color.color = COLOR_OBJETO_AZUL
-
-        total += 1
-        historial.append((total, rojos, verdes, azules))
-        del historial[:-MAX_PUNTOS_ACTIVIDAD]
-        contenedor_actividad.content = crear_grafica_actividad(historial)
-        ultimo_color = color_detectado
-
-        valor_color.value = ultimo_color
-        valor_procesados.value = str(total)
-
-        contenedor_grafica.content = crear_grafica(
-            rojos,
-            verdes,
-            azules
+        modo = dropdown_modo.value
+        color_detectado = (
+            modo.replace("Solo ", "")
+            if modo in ("Solo Rojo", "Solo Verde", "Solo Azul")
+            else "Rojo"
         )
-
-        hora = datetime.now().strftime("%H:%M:%S")
-        agregar_registro(
-            tabla,
-            total,
-            color_detectado,
-            hora
-        )
-
-        registrar_evento(
-            f"Objeto {total} clasificado: {color_detectado}"
-        )
-
+        registrar_clasificacion(color_detectado)
         page.update()
 
     def cambiar_velocidad(e):
         vel = int(slider_velocidad.value)
-        texto_velocidad.value = f"Velocidad simulada de banda: {vel}%"
+        texto_velocidad.value = f"Velocidad de banda: {vel}%"
+        page.update()
+
+    def confirmar_velocidad(e):
+        vel = int(slider_velocidad.value)
+        cliente_mqtt.publicar_comando({"tipo": "velocidad", "valor": vel})
+        registrar_evento(f"Velocidad enviada al ESP32: {vel}%")
         page.update()
 
     def cambiar_frecuencia(e):
@@ -239,10 +238,72 @@ def main(page: ft.Page):
     def confirmar_frecuencia(e):
         valor = int(slider_frecuencia.value)
         escala, _ = escala_tcs230(valor)
+        cliente_mqtt.publicar_comando({"tipo": "frecuencia", "escala": escala})
         registrar_evento(
-            f"Frecuencia del TCS230 ajustada a {valor}% (escala {escala})"
+            f"Escala TCS230 enviada al ESP32: {escala} ({valor}%)"
         )
         page.update()
+
+    def cambiar_modo_color(e):
+        modo = dropdown_modo.value
+        cliente_mqtt.publicar_comando({"tipo": "modo", "valor": modo})
+        registrar_evento(f"Modo de color enviado al ESP32: {modo}")
+        page.update()
+
+    def aplicar_mensaje_mqtt(topico, datos):
+        print("MQTT recibido:", topico, datos)
+        nonlocal sistema_en_marcha
+
+        if topico == "__conexion__":
+            if datos.get("conectado"):
+                val_mqtt.value = "Conectado"
+                val_mqtt.color = COLOR_VERDE_EN_MARCHA
+                registrar_evento("Interfaz conectada a broker.emqx.io")
+            else:
+                val_mqtt.value = "Desconectado"
+                val_mqtt.color = COLOR_ROJO_PELIGRO
+                registrar_evento("Interfaz desconectada del bróker MQTT")
+            return
+
+        if topico == TOPIC_STATUS:
+            estado_nodo = datos.get("estado", "desconocido")
+            val_mqtt.value = f"ESP32: {estado_nodo.capitalize()}"
+            val_mqtt.color = (
+                COLOR_VERDE_EN_MARCHA if estado_nodo == "online" else COLOR_ROJO_PELIGRO
+            )
+            registrar_evento(f"Estado del ESP32: {estado_nodo}")
+            return
+
+        if topico == TOPIC_TELEMETRIA:
+            tipo = datos.get("tipo")
+            if tipo == "estado":
+                sistema_en_marcha = bool(datos.get("en_marcha", False))
+                actualizar_apariencia_marcha()
+                origen = datos.get("origen", "esp32")
+                registrar_evento(
+                    f"Estado confirmado ({origen}): {'En Marcha' if sistema_en_marcha else 'Detenido'}"
+                )
+            elif tipo == "clasificacion":
+                registrar_clasificacion(
+                    datos.get("color"),
+                    raw_info=datos.get("raw"),
+                )
+            elif tipo == "evento":
+                registrar_evento(datos.get("mensaje", "Evento de telemetría"))
+
+    async def consumir_cola_mqtt():
+        while True:
+            hubo_cambios = False
+            while not cola_mqtt.empty():
+                topico, datos = cola_mqtt.get_nowait()
+                aplicar_mensaje_mqtt(topico, datos)
+                hubo_cambios = True
+            if hubo_cambios:
+                page.update()
+            await asyncio.sleep(0.1)
+
+    def encolar_mensaje_mqtt(topico, datos):
+        cola_mqtt.put((topico, datos))
 
     def crear_kpi(titulo_kpi, valor_ctrl, icono, color_icono):
         return ft.Container(
@@ -261,18 +322,18 @@ def main(page: ft.Page):
                             ft.Text(
                                 titulo_kpi,
                                 color=COLOR_TEXTO_SECUNDARIO,
-                                size=12
+                                size=12,
                             ),
-                            valor_ctrl
-                        ]
+                            valor_ctrl,
+                        ],
                     ),
                     ft.Icon(
                         icono,
                         color=color_icono,
-                        size=32
-                    )
-                ]
-            )
+                        size=32,
+                    ),
+                ],
+            ),
         )
 
     tarjetas_kpi = ft.Row(
@@ -282,27 +343,27 @@ def main(page: ft.Page):
                 "ESTADO SISTEMA",
                 val_estado_sistema,
                 ft.Icons.POWER_SETTINGS_NEW,
-                COLOR_VERDE_EN_MARCHA
+                COLOR_VERDE_EN_MARCHA,
             ),
             crear_kpi(
                 "ÚLTIMO COLOR",
                 valor_color,
                 ft.Icons.PALETTE,
-                COLOR_OBJETO_ROJO
+                COLOR_OBJETO_ROJO,
             ),
             crear_kpi(
                 "TOTAL PROCESADOS",
                 valor_procesados,
                 ft.Icons.FACTORY,
-                COLOR_NARANJA_ADVERTENCIA
+                COLOR_NARANJA_ADVERTENCIA,
             ),
             crear_kpi(
                 "ESTADO MQTT",
                 val_mqtt,
                 ft.Icons.WIFI,
-                COLOR_AZUL_PRINCIPAL
-            )
-        ]
+                COLOR_AZUL_PRINCIPAL,
+            ),
+        ],
     )
 
     boton_marcha = ft.FilledButton(
@@ -310,7 +371,7 @@ def main(page: ft.Page):
         icon=ft.Icons.PLAY_ARROW,
         bgcolor=COLOR_VERDE_EN_MARCHA,
         color=COLOR_TEXTO_SOBRE_BOTON,
-        on_click=alternar_marcha
+        on_click=alternar_marcha,
     )
 
     boton_marcha_control = ft.FilledButton(
@@ -318,7 +379,7 @@ def main(page: ft.Page):
         icon=ft.Icons.PLAY_ARROW,
         bgcolor=COLOR_VERDE_EN_MARCHA,
         color=COLOR_TEXTO_SOBRE_BOTON,
-        on_click=alternar_marcha
+        on_click=alternar_marcha,
     )
 
     boton_simular = ft.FilledButton(
@@ -327,7 +388,7 @@ def main(page: ft.Page):
         bgcolor=COLOR_AZUL_PRINCIPAL,
         color=COLOR_TEXTO_SOBRE_BOTON,
         on_click=simular_objeto,
-        disabled=True
+        disabled=True,
     )
 
     boton_reiniciar = ft.FilledButton(
@@ -335,12 +396,12 @@ def main(page: ft.Page):
         icon=ft.Icons.RESTART_ALT,
         bgcolor=COLOR_NARANJA_ADVERTENCIA,
         color=COLOR_TEXTO_SOBRE_BOTON,
-        on_click=reiniciar_contadores
+        on_click=reiniciar_contadores,
     )
 
     texto_velocidad = ft.Text(
-        "Velocidad simulada de banda: 50%",
-        color=COLOR_TEXTO_PRINCIPAL
+        "Velocidad de banda: 50%",
+        color=COLOR_TEXTO_PRINCIPAL,
     )
 
     slider_velocidad = ft.Slider(
@@ -351,26 +412,27 @@ def main(page: ft.Page):
         label="{value}%",
         active_color=COLOR_NEON_AZUL,
         inactive_color=COLOR_FONDO_BARRA,
-        on_change=cambiar_velocidad
+        on_change=cambiar_velocidad,
+        on_change_end=confirmar_velocidad,
     )
 
     dropdown_modo = ft.Dropdown(
         value="Aleatorio",
         border_color=COLOR_BORDE_NEON,
+        on_select=cambiar_modo_color,
         options=[
             ft.dropdown.Option("Aleatorio"),
             ft.dropdown.Option("Solo Rojo"),
             ft.dropdown.Option("Solo Verde"),
             ft.dropdown.Option("Solo Azul"),
-        ]
+        ],
     )
 
     texto_frecuencia = ft.Text(
         "Frecuencia: 20%  →  escala 20% (S0=H, S1=L)",
-        color=COLOR_TEXTO_PRINCIPAL
+        color=COLOR_TEXTO_PRINCIPAL,
     )
 
-    # De 2% a 100% en pasos de 2% (49 divisiones)
     slider_frecuencia = ft.Slider(
         min=2,
         max=100,
@@ -380,7 +442,7 @@ def main(page: ft.Page):
         active_color=COLOR_NEON_AZUL,
         inactive_color=COLOR_FONDO_BARRA,
         on_change=cambiar_frecuencia,
-        on_change_end=confirmar_frecuencia
+        on_change_end=confirmar_frecuencia,
     )
 
     contenedor_grafica = ft.Container(
@@ -407,12 +469,12 @@ def main(page: ft.Page):
                     "Últimos registros",
                     size=18,
                     weight=ft.FontWeight.BOLD,
-                    color=COLOR_TEXTO_PRINCIPAL
+                    color=COLOR_TEXTO_PRINCIPAL,
                 ),
-                tabla
+                tabla,
             ],
-            spacing=10
-        )
+            spacing=10,
+        ),
     )
 
     dashboard = ft.Column(
@@ -427,29 +489,29 @@ def main(page: ft.Page):
                         "Dashboard",
                         size=30,
                         weight=ft.FontWeight.BOLD,
-                        color=COLOR_TEXTO_PRINCIPAL
+                        color=COLOR_TEXTO_PRINCIPAL,
                     ),
                     ft.Text(
                         "Supervisión general del proceso - Smart-Sort",
                         size=13,
-                        color=COLOR_TEXTO_SECUNDARIO
-                    )
-                ]
+                        color=COLOR_TEXTO_SECUNDARIO,
+                    ),
+                ],
             ),
             tarjetas_kpi,
             ft.Row(
                 controls=[
                     boton_marcha,
-                    boton_simular
+                    boton_simular,
                 ],
                 spacing=10,
-                wrap=True
+                wrap=True,
             ),
             contenedor_actividad,
             contenedor_grafica,
             contenedor_galeria,
-            contenedor_tabla
-        ]
+            contenedor_tabla,
+        ],
     )
 
     vista_control = crear_vista_control(
@@ -468,7 +530,7 @@ def main(page: ft.Page):
     area_principal = ft.Container(
         expand=True,
         padding=30,
-        content=dashboard
+        content=dashboard,
     )
 
     def cambiar_seccion(e):
@@ -490,7 +552,7 @@ def main(page: ft.Page):
         shadow=brillo(),
         padding=10,
         border_radius=15,
-        content=crear_navegacion(cambiar_seccion)
+        content=crear_navegacion(cambiar_seccion),
     )
 
     estructura = ft.Row(
@@ -498,13 +560,18 @@ def main(page: ft.Page):
         spacing=0,
         controls=[
             barra_lateral,
-            area_principal
-        ]
+            area_principal,
+        ],
     )
 
-    page.add(estructura)
+    cliente_mqtt = ClienteSmartSort(on_mensaje=encolar_mensaje_mqtt)
+    page.on_disconnect = lambda e: cliente_mqtt.desconectar()
 
-    registrar_evento("Interfaz iniciada en modo simulación")
+    page.add(estructura)
+    cliente_mqtt.conectar()
+    page.run_task(consumir_cola_mqtt)
+
+    registrar_evento("Interfaz iniciada con enlace MQTT")
     page.update()
 
 

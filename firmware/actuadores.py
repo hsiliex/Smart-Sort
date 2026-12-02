@@ -1,5 +1,5 @@
 from machine import Pin, PWM
-from firmware.config import Pin_IN1, Pin_IN2, Pin_ENA, Pin_servo, led_rojo, led_verde
+from config import Pin_IN1, Pin_IN2, Pin_ENA, Pin_servo, led_rojo, led_verde
 
 class IndicadoresLed():
     def __init__ (self):
@@ -19,6 +19,13 @@ class Motor:
         self.in1 = Pin(Pin_IN1, Pin.OUT)
         self.in2 = Pin(Pin_IN2, Pin.OUT)
         self.ena = PWM (Pin(Pin_ENA), freq=1000)
+        self.duty_avance = 40000
+
+    def establecer_velocidad(self, porcentaje):
+        porcentaje = max(0, min(100, int(porcentaje)))
+        self.duty_avance = int((porcentaje / 100) * 65535)
+        if self.in1.value() == 1 and self.in2.value() == 0:
+            self.ena.duty_u16(self.duty_avance)
 
     def detener (self):
         self.in1.value(0)
@@ -27,7 +34,7 @@ class Motor:
     def avanzar(self):
             self.in1.value(1)
             self.in2.value(0)
-            self.ena.duty_u16(40000)
+            self.ena.duty_u16(self.duty_avance)
 
     def retroceder(self):
          self.in1.value(0)

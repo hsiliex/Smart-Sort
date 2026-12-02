@@ -1,6 +1,6 @@
 from machine import Pin
 import time
-from firmware.config import Pin_IR, Pin_S0, Pin_S1, Pin_S2, Pin_S3, Pin_OUT, Pin_boton
+from config import Pin_IR, Pin_S0, Pin_S1, Pin_S2, Pin_S3, Pin_OUT, Pin_boton
 
 class GestorSensores:
     def __init__(self):
@@ -76,6 +76,17 @@ class GestorSensores:
             return "verde"
 
         return "no_reconocido"
+
+    def configurar_escala(self, escala):
+        if escala == "2%":
+            self.sensor_s0.value(0)
+            self.sensor_s1.value(1)
+        elif escala == "20%":
+            self.sensor_s0.value(1)
+            self.sensor_s1.value(0)
+        elif escala == "100%":
+            self.sensor_s0.value(1)
+            self.sensor_s1.value(1)
 
 
 

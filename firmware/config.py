@@ -26,3 +26,16 @@ Pin_IN2 = 26
 Pin_ENA = 14
 # Servomotor
 Pin_servo = 13
+
+# Configuración WIFI y MQTT
+
+WIFI_SSID = "iPhone de Sofa"
+WIFI_PASSWORD = "sesbianlex"
+
+MQTT_BROKER = "broker.emqx.io"
+MQTT_PORT = 1883
+MQTT_CLIENT_ID = b"smartsort_esp32_01"
+
+TOPIC_CMD = b"smartsort/ana_sofi/cmd"
+TOPIC_TELEMETRIA = b"smartsort/ana_sofi/telemetria"
+TOPIC_STATUS = b"smartsort/ana_sofi/status"
