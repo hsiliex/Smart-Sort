@@ -37,7 +37,6 @@
 12. [Solución de problemas](#12-solución-de-problemas)
 13. [Estado de desarrollo y limitaciones](#13-estado-de-desarrollo-y-limitaciones)
 14. [Estructura del repositorio](#14-estructura-del-repositorio)
-15. [Licencia](#15-licencia)
 
 ---
 
@@ -150,8 +149,7 @@ El firmware está desarrollado en **MicroPython** y se encarga de controlar los 
 ```text
 firmware/
 ├── main.py                # Lógica principal, Wi-Fi y MQTT
-├── config.py              # Pines, posiciones del servo y parámetros de red (NO se sube al repositorio)
-├── config.example.py      # Plantilla de config.py con valores de ejemplo
+├── config.py              # Pines, posiciones del servo y parámetros de red 
 ├── sensores.py            # Gestión de sensores IR, botón y TCS230
 └── actuadores.py          # Control del motor, servomotor y LEDs
 ```
@@ -397,6 +395,5 @@ Smart-Sort/
 ├── firmware/               # Código MicroPython del ESP32
 ├── interfaz/               # Aplicación gráfica en Flet
 ├── .gitignore
-├── LICENSE
 └── README.md
 ``
