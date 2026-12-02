@@ -217,6 +217,8 @@ El proyecto cuenta con dos componentes principales:
 
 La comunicación entre el firmware y la interfaz gráfica mediante MQTT se contempla como una integración posterior. Por tanto, actualmente la interfaz no recibe datos en tiempo real directamente desde la ESP32.
 
+
+
 <p align="center">
   <strong>SMART-SORT</strong><br>
   Sistema automatizado de clasificación y monitoreo de objetos por color.
