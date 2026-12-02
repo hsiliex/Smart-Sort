@@ -149,7 +149,7 @@ El firmware está desarrollado en **MicroPython** y se encarga de controlar los 
 ```text
 firmware/
 ├── main.py                # Lógica principal, Wi-Fi y MQTT
-├── config.py              # Pines, posiciones del servo y parámetros de red 
+├── config.py              # Pines, posiciones del servo y parámetros de red
 ├── sensores.py            # Gestión de sensores IR, botón y TCS230
 └── actuadores.py          # Control del motor, servomotor y LEDs
 ```
@@ -305,31 +305,25 @@ Si el bróker no está disponible, la interfaz sigue funcionando y puede usarse 
 
 ### 10.3. Configurar y cargar el firmware
 
-1. Copiar la plantilla de configuración:
-
-   ```bash
-   cp firmware/config.example.py firmware/config.py
-   ```
-
-2. Editar `firmware/config.py` con los datos de su red Wi-Fi:
+1. Editar `firmware/config.py` con los datos de la red Wi-Fi a utilizar:
 
    ```python
    WIFI_SSID = "nombre_de_tu_red"
    WIFI_PASSWORD = "tu_contraseña"
    ```
 
-   > **Importante:** `config.py` contiene credenciales y está incluido en el `.gitignore`. No lo subas al repositorio.
+   > **Importante:** no publiques en el repositorio las credenciales reales de tu red Wi-Fi.
 
-3. Verificar que el ESP32 tenga MicroPython instalado y que incluya `umqtt.simple` (si no, instalarlo con `mpremote mip install umqtt.simple`).
-4. Conectar el ESP32 al computador.
-5. Transferir los archivos de la carpeta `firmware/` a la placa, con Thonny, `mpremote` o el plugin de MicroPython de PyCharm:
+2. Verificar que el ESP32 tenga MicroPython instalado y que incluya `umqtt.simple` (si no, instalarlo con `mpremote mip install umqtt.simple`).
+3. Conectar el ESP32 al computador.
+4. Transferir los archivos de la carpeta `firmware/` a la placa, con Thonny, `mpremote` o el plugin de MicroPython de PyCharm:
 
    ```bash
    mpremote connect <PUERTO> fs cp firmware/*.py :
    ```
 
-6. Reiniciar la placa. El archivo `main.py` se ejecuta automáticamente al arrancar.
-7. En la consola serial debe aparecer algo similar a:
+5. Reiniciar la placa. El archivo `main.py` se ejecuta automáticamente al arrancar.
+6. En la consola serial debe aparecer algo similar a:
 
    ```text
    Iniciando firmware Smart-Sort...
@@ -396,4 +390,4 @@ Smart-Sort/
 ├── interfaz/               # Aplicación gráfica en Flet
 ├── .gitignore
 └── README.md
-``
+```
