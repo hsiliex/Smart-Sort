@@ -89,10 +89,6 @@ El ESP32 y la interfaz gráfica no se comunican directamente: ambos se conectan 
        └── Motor DC (L298N) + Servomotor + LEDs
 ```
 
-<p align="center">
-  <!-- OPCIONAL: diagrama de arquitectura en imagen -->
-  <img src="interfaz/assets/readme/arquitectura.png" width="750" alt="Arquitectura del sistema">
-</p>
 
 ## 5. Componentes electrónicos
 
@@ -125,7 +121,7 @@ El ESP32 y la interfaz gráfica no se comunican directamente: ambos se conectan 
 
 <p align="center">
   <!-- IMAGEN: esquema de conexiones electrónicas -->
-  <img src="interfaz/assets/readme/conexiones-electronicas.png" width="750" alt="Conexiones electrónicas">
+  <img src="interfaz/assets/readme/smart_sort_esquema_conexiones.svg" width="750" alt="Conexiones electrónicas">
 </p>
 
 ## 6. Firmware del ESP32
@@ -209,7 +205,7 @@ La aplicación de supervisión de **Smart-Sort** está desarrollada en Python co
 
 <p align="center">
   <!-- IMAGEN: captura del dashboard principal -->
-  <img src="interfaz/assets/readme/dashboard.png" width="850" alt="Dashboard principal de Smart-Sort">
+  <img src="interfaz/assets/readme/Dashboard.png" width="850" alt="Dashboard principal de Smart-Sort">
 </p>
 
 ### 8.2. Control y motor
@@ -223,7 +219,7 @@ Contiene los controles que se envían al ESP32 por MQTT:
 
 <p align="center">
   <!-- IMAGEN: captura de la vista de control y motor -->
-  <img src="interfaz/assets/readme/control-motor.png" width="850" alt="Vista de control y motor">
+  <img src="interfaz/assets/readme/Control_Motor.png" width="850" alt="Vista de control y motor">
 </p>
 
 ### 8.3. Eventos y alertas
@@ -232,7 +228,7 @@ Presenta un registro cronológico de las acciones realizadas, los cambios de est
 
 <p align="center">
   <!-- IMAGEN: captura de la vista de eventos y alertas -->
-  <img src="interfaz/assets/readme/eventos-alertas.png" width="850" alt="Vista de eventos y alertas">
+  <img src="interfaz/assets/readme/Alertas.png" width="850" alt="Vista de eventos y alertas">
 </p>
 
 ### 8.4. Organización de la interfaz
