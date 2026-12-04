@@ -11,7 +11,7 @@
 
 <p align="center">
   <!-- IMAGEN: foto del prototipo completo (banda, ESP32, sensores y compartimientos) -->
-  <img src="interfaz/assets/readme/smart-sort-prototipo.png" width="750" alt="Prototipo Smart-Sort">
+  <img src="interfaz/assets/prototipo/Smart_sort.jpeg" width="750" alt="Prototipo Smart-Sort">
 </p>
 
 <p align="center">
