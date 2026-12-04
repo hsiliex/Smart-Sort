@@ -72,7 +72,7 @@ El proceso de clasificación se desarrolla mediante las siguientes etapas:
 
 <p align="center">
   <!-- IMAGEN: diagrama de flujo del funcionamiento -->
-  <img src="interfaz/assets/readme/diagrama-funcionamiento.png" width="750" alt="Diagrama de funcionamiento">
+  <img src="interfaz/assets/readme/smart_sort_diagrama_flujo.svg" width="750" alt="Diagrama de funcionamiento">
 </p>
 
 ## 4. Arquitectura del sistema
